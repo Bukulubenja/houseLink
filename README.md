@@ -64,7 +64,7 @@ the service itself:
 | **Postgres** | Railway database | — |
 | **Redis** | Railway database | — |
 | **web** | this repo | pre-deploy `python manage.py migrate --noinput`, health check `/healthz/`, uses the Dockerfile's gunicorn command |
-| **worker** | this repo | start command `celery -A config worker --beat --loglevel INFO --concurrency 2`, no health check |
+| **worker** | this repo | start command `celery -A config worker --beat --schedule /tmp/celerybeat-schedule --loglevel INFO --concurrency 2`, no health check |
 
 Both restart on failure. The worker runs the beat schedule (reminders, lapsing unpaid slots,
 polling Yo! payments), so run exactly one worker.
