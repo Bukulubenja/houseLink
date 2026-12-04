@@ -9,6 +9,7 @@ import requests
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from defusedxml import ElementTree as SafeET
+from django.core.exceptions import ImproperlyConfigured
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -43,6 +44,7 @@ def yo_settings(settings, tmp_path, signing_key):
     settings.YO_API_USERNAME = "test-user"
     settings.YO_API_PASSWORD = "test-pass"
     settings.YO_API_URLS = ["https://yo-1.invalid/task.php", "https://yo-2.invalid/task.php"]
+    settings.YO_PUBLIC_CERT = ""
     settings.YO_PUBLIC_CERT_PATH = str(cert)
     settings.YO_NOTIFICATION_URL = "https://example.test/payments/webhook/"
     yield settings
@@ -522,3 +524,29 @@ def test_manual_pay_page_has_no_number_field(client, customer, awaiting_payment)
     client.force_login(customer)
     detail = reverse("bookings:detail", args=[awaiting_payment.pk])
     assert b'name="payer_phone"' not in client.get(detail).content
+
+
+@pytest.mark.parametrize("escaped", [False, True])
+def test_public_key_can_come_from_pem_text(
+    client, fake_yo, yo_settings, signing_key, customer, awaiting_payment, escaped
+):
+    """Hosts without files (Railway) pass the PEM in YO_PUBLIC_CERT, possibly with
+    literal backslash-n sequences instead of newlines."""
+    pem = (
+        signing_key.public_key()
+        .public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+        .decode()
+    )
+    yo_settings.YO_PUBLIC_CERT = pem.replace("\n", "\\n") if escaped else pem
+    yo_settings.YO_PUBLIC_CERT_PATH = "/nonexistent.pem"
+    fake_yo.queue(PENDING_REPLY)
+    payment = start(customer, awaiting_payment)
+    body = ipn_body(signing_key, external_ref=payment.reference, amount=payment.amount_ugx)
+    assert post_form(client, body).status_code == 200
+
+
+def test_missing_public_key_is_a_configuration_error(yo_settings):
+    yo_settings.YO_PUBLIC_CERT = ""
+    yo_settings.YO_PUBLIC_CERT_PATH = ""
+    with pytest.raises(ImproperlyConfigured):
+        yo.verify_signature("x", base64.b64encode(b"sig").decode())

@@ -44,10 +44,10 @@ if PAYMENT_PROVIDER not in {"manual", "yo"} and len(env("PAYMENT_WEBHOOK_SECRET"
     raise ImproperlyConfigured("PAYMENT_WEBHOOK_SECRET must be 32+ random characters.")
 if PAYMENT_PROVIDER == "yo":
     _yo_missing = [
-        name
-        for name in ("YO_API_USERNAME", "YO_API_PASSWORD", "YO_PUBLIC_CERT_PATH")
-        if not env(name, default="")
+        name for name in ("YO_API_USERNAME", "YO_API_PASSWORD") if not env(name, default="")
     ]
+    if not (env("YO_PUBLIC_CERT", default="") or env("YO_PUBLIC_CERT_PATH", default="")):
+        _yo_missing.append("YO_PUBLIC_CERT (or YO_PUBLIC_CERT_PATH)")
     if _yo_missing:
         raise ImproperlyConfigured(f"Yo! payments need {', '.join(_yo_missing)}.")
     if not env("YO_NOTIFICATION_URL", default="").startswith("https://"):

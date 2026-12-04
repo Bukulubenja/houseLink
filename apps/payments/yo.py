@@ -163,10 +163,16 @@ def call(method: str, params: dict[str, str], *, failover: bool) -> YoResponse:
 
 
 @lru_cache(maxsize=4)
-def _load_public_key(path: str) -> RSAPublicKey:
-    if not path:
-        raise ImproperlyConfigured("YO_PUBLIC_CERT_PATH is not set.")
-    data = Path(path).read_bytes()
+def _load_public_key(pem: str, path: str) -> RSAPublicKey:
+    """Yo!'s key from the PEM text in YO_PUBLIC_CERT (suits hosts without files, like
+    Railway; a literal backslash-n is read as a newline) or else from the file at
+    YO_PUBLIC_CERT_PATH."""
+    if pem:
+        data = pem.replace("\\n", "\n").encode()
+    elif path:
+        data = Path(path).read_bytes()
+    else:
+        raise ImproperlyConfigured("Set YO_PUBLIC_CERT or YO_PUBLIC_CERT_PATH.")
     try:
         key = x509.load_pem_x509_certificate(data).public_key()
     except ValueError:
@@ -182,7 +188,7 @@ def verify_signature(message: str, signature_b64: str) -> None:
         signature = base64.b64decode(signature_b64, validate=True)
     except (binascii.Error, ValueError) as exc:
         raise WebhookError("Signature is not base-64.") from exc
-    key = _load_public_key(settings.YO_PUBLIC_CERT_PATH)
+    key = _load_public_key(settings.YO_PUBLIC_CERT, settings.YO_PUBLIC_CERT_PATH)
     try:
         key.verify(signature, message.encode(), padding.PKCS1v15(), hashes.SHA1())  # noqa: S303
     except InvalidSignature as exc:

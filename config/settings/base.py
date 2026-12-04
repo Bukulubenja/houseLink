@@ -216,7 +216,9 @@ YO_API_PASSWORD = env("YO_API_PASSWORD", default="")
 YO_API_URLS = env.list(
     "YO_API_URLS", default=["https://sandbox.yo.co.ug/services/yopaymentsdev/task.php"]
 )
-YO_PUBLIC_CERT_PATH = env("YO_PUBLIC_CERT_PATH", default="")  # PEM from the Yo! portal
+# Yo!'s public key or certificate (PEM) from the portal: the text itself, or a file path.
+YO_PUBLIC_CERT = env("YO_PUBLIC_CERT", default="")
+YO_PUBLIC_CERT_PATH = env("YO_PUBLIC_CERT_PATH", default="")
 YO_NOTIFICATION_URL = env("YO_NOTIFICATION_URL", default="")  # https://<host>/payments/webhook/
 YO_TIMEOUT_SECONDS = 30
 YO_PROMPT_COOLDOWN_SECONDS = 120  # no second phone prompt for the same viewing within this
