@@ -7,6 +7,7 @@ phonenumbers==9.0.43
 argon2-cffi==25.1.0
 celery==5.7.0
 redis==8.1.0
+packaging==26.3  # kombu's redis transport imports it but doesn't declare it
 django-storages==1.14.6
 boto3==1.44.1
 whitenoise==6.12.0
