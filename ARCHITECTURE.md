@@ -30,15 +30,23 @@
 
 **Payment order (plan section 2):** request → confirm → pay. A confirmed slot stays held until
 `PAYMENT_WINDOW_HOURS` or `PAYMENT_CLOSE_BEFORE_START_HOURS` before the start, whichever comes
-first; after that it lapses. **A browser redirect never marks a payment as paid.** Only these two
+first; after that it lapses. **A browser redirect never marks a payment as paid.** Only these
 paths do:
 
 - **`manual`** (pilot default): the customer pays the business mobile-money number quoting the
   booking reference; finance records the provider transaction ID from the merchant statement.
 - **Signed webhook** (`SignedWebhookProvider`): HMAC-SHA256 over `timestamp.body`, a 5-minute
   tolerance, replays dropped by event ID, amount and currency checked. `dev` simulates this
-  locally; production refuses to start with it. A real provider (MTN MoMo, Airtel Money or an
-  aggregator) is a subclass.
+  locally; production refuses to start with it.
+- **`yo`** (Yo! Payments, `apps/payments/yo.py`, API spec v3.48): "Pay now" sends
+  `acdepositfunds` (pull, non-blocking) so the payer approves a prompt on their phone. Each
+  prompt is its own `Payment` (our reference is Yo!'s `ExternalReference`), so if a payer
+  approves two prompts, the second payment is refunded rather than lost. A paid status comes
+  from Yo!'s IPN or failure notice (form posts RSA-SHA1-signed with Yo!'s key and checked
+  against `YO_PUBLIC_CERT_PATH`, de-duplicated on `network_ref` + `msisdn`), or from the
+  `poll-pending-payments` beat task (`actransactioncheckstatus`) when a notice never arrives.
+  A deposit is retried on the second Yo! server only after a connect timeout, so a payer is
+  never prompted twice for one attempt.
 
 ### State machines
 

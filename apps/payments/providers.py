@@ -1,10 +1,10 @@
-"""Payment providers. The provider is not chosen yet (MTN MoMo, Airtel Money or an
-aggregator), so two are built in:
+"""Payment providers:
 
 - `manual` (pilot default): the customer pays the business mobile-money number quoting the
   booking reference; finance records the provider transaction ID from the merchant statement.
 - `dev`: a simulated checkout whose events arrive through the same signed-webhook path a real
   provider will use. Production refuses to start with it.
+- `yo`: Yo! Payments, the chosen aggregator (MTN and Airtel). See `yo.py`.
 
 A real provider subclasses `SignedWebhookProvider` (or overrides `parse_webhook` for the
 provider's own signature scheme) and implements `checkout`.
@@ -118,13 +118,22 @@ class DevProvider(SignedWebhookProvider):
         )
 
 
-PROVIDERS = {"manual": ManualProvider, "dev": DevProvider}
+def _yo_provider() -> object:
+    from .yo import YoProvider  # yo.py imports this module
+
+    return YoProvider()
 
 
-def get_provider() -> ManualProvider | SignedWebhookProvider:
+PROVIDERS = {"manual": ManualProvider, "dev": DevProvider, "yo": _yo_provider}
+
+
+def get_provider() -> object:
+    """The configured provider. All have `name`, `has_checkout`, `instructions`, `checkout`
+    and `parse_webhook`; `yo` adds `prompts_payer`, `request_deposit` and `check_status`."""
     try:
-        return PROVIDERS[settings.PAYMENT_PROVIDER]()
+        factory = PROVIDERS[settings.PAYMENT_PROVIDER]
     except KeyError as exc:
         raise ImproperlyConfigured(
             f"Unknown PAYMENT_PROVIDER {settings.PAYMENT_PROVIDER!r}"
         ) from exc
+    return factory()

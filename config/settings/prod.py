@@ -40,8 +40,20 @@ if PAYMENT_PROVIDER == "dev":
     raise ImproperlyConfigured("The dev payment provider simulates payments; never in production.")
 if PAYMENT_PROVIDER == "manual" and not env("PAYMENT_MERCHANT_NUMBER", default=""):
     raise ImproperlyConfigured("Manual payments need PAYMENT_MERCHANT_NUMBER.")
-if PAYMENT_PROVIDER != "manual" and len(env("PAYMENT_WEBHOOK_SECRET", default="")) < 32:
+if PAYMENT_PROVIDER not in {"manual", "yo"} and len(env("PAYMENT_WEBHOOK_SECRET", default="")) < 32:
     raise ImproperlyConfigured("PAYMENT_WEBHOOK_SECRET must be 32+ random characters.")
+if PAYMENT_PROVIDER == "yo":
+    _yo_missing = [
+        name for name in ("YO_API_USERNAME", "YO_API_PASSWORD") if not env(name, default="")
+    ]
+    if not (env("YO_PUBLIC_CERT", default="") or env("YO_PUBLIC_CERT_PATH", default="")):
+        _yo_missing.append("YO_PUBLIC_CERT (or YO_PUBLIC_CERT_PATH)")
+    if _yo_missing:
+        raise ImproperlyConfigured(f"Yo! payments need {', '.join(_yo_missing)}.")
+    if not env("YO_NOTIFICATION_URL", default="").startswith("https://"):
+        raise ImproperlyConfigured("YO_NOTIFICATION_URL must be the public https webhook URL.")
+    if any("sandbox" in url for url in env.list("YO_API_URLS", default=["sandbox"])):
+        raise ImproperlyConfigured("Set YO_API_URLS to the Yo! production servers.")
 
 # --- Object storage: public bucket for listing photos, private for ID docs ---
 _s3_common = {
