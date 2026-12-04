@@ -32,6 +32,12 @@ class Payment(PublicModel):
     )
     # NULL (not "") until known, so the conditional unique constraint ignores pending rows.
     provider_txn_id = models.CharField(max_length=64, null=True, blank=True)  # noqa: DJ001
+    provider_ref = models.CharField(
+        max_length=64,
+        blank=True,
+        db_index=True,
+        help_text="The provider's own reference for this attempt (Yo! TransactionReference)",
+    )
     amount_received_ugx = models.PositiveIntegerField(null=True, blank=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
     recorded_by = models.ForeignKey(

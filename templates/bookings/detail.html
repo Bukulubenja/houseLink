@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% load humanize %}
 {% block title %}Viewing {{ appointment.reference }}{% endblock %}
+{% block head %}{% if appointment.status == "awaiting_payment" and prompts_payer and latest_payment.status == "pending" %}
+  <meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
 {% block content %}
   <section class="card narrow">
     <h1>Viewing {{ appointment.reference }}</h1>
@@ -16,8 +18,19 @@
       <p>Pay <strong>UGX {{ appointment.fee_ugx|intcomma }}</strong> by
         {{ appointment.payment_due_at|date:"D j M, H:i" }} to secure it; after that the slot is released.</p>
       <p class="notice">{{ instructions }}</p>
+      {% if prompts_payer and latest_payment.status == "pending" %}
+        <p class="notice">Waiting for you to approve the prompt on your phone&hellip;</p>
+      {% elif prompts_payer and latest_payment.status == "failed" %}
+        <p class="notice">Your last payment attempt didn't go through. You can try again.</p>
+      {% endif %}
       {% if has_checkout %}
         <form method="post" action="{% url 'bookings:pay' appointment.pk %}">{% csrf_token %}
+          {% if prompts_payer %}
+            <label for="payer_phone">Mobile-money number (MTN or Airtel)</label>
+            <input id="payer_phone" name="payer_phone" type="tel" inputmode="tel" autocomplete="tel"
+                   placeholder="{{ request.user.phone }}" maxlength="32">
+            <p class="small muted">Leave empty to use {{ request.user.phone }}.</p>
+          {% endif %}
           <button class="button" type="submit">Pay now</button></form>
       {% endif %}
       <p class="small muted">We mark it paid only after the payment provider confirms your payment.</p>

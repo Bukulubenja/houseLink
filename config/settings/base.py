@@ -172,6 +172,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.bookings.tasks.lapse_unpaid_appointments",
         "schedule": crontab(minute="*/10"),
     },
+    "poll-pending-payments": {
+        "task": "apps.payments.tasks.poll_pending_payments",
+        "schedule": crontab(minute="*/2"),
+    },
     "send-appointment-reminders": {
         "task": "apps.bookings.tasks.send_reminders",
         "schedule": crontab(minute="*/15"),
@@ -205,6 +209,19 @@ PAYMENT_WEBHOOK_SECRET = env("PAYMENT_WEBHOOK_SECRET", default="")
 PAYMENT_WEBHOOK_TOLERANCE_SECONDS = 300
 PAYMENT_MERCHANT_NUMBER = env("PAYMENT_MERCHANT_NUMBER", default="")
 SUPPORT_PHONE = env("SUPPORT_PHONE", default="")
+# Yo! Payments (PAYMENT_PROVIDER=yo). Credentials come from the Yo! web portal. The URL list
+# defaults to the sandbox; production uses paymentsapi1 and paymentsapi2 (see apps/payments/yo.py).
+YO_API_USERNAME = env("YO_API_USERNAME", default="")
+YO_API_PASSWORD = env("YO_API_PASSWORD", default="")
+YO_API_URLS = env.list(
+    "YO_API_URLS", default=["https://sandbox.yo.co.ug/services/yopaymentsdev/task.php"]
+)
+YO_PUBLIC_CERT_PATH = env("YO_PUBLIC_CERT_PATH", default="")  # PEM from the Yo! portal
+YO_NOTIFICATION_URL = env("YO_NOTIFICATION_URL", default="")  # https://<host>/payments/webhook/
+YO_TIMEOUT_SECONDS = 30
+YO_PROMPT_COOLDOWN_SECONDS = 120  # no second phone prompt for the same viewing within this
+YO_POLL_AFTER_SECONDS = 60  # give the IPN this long before asking Yo! for the status
+YO_POLL_MAX_AGE_HOURS = 48  # Yo! resolves INDETERMINATE within 24h; stop asking after this
 
 # --- SMS & one-time codes ---------------------------------------------------
 SMS_BACKEND = "apps.core.sms.ConsoleBackend"

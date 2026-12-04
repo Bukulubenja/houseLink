@@ -8,9 +8,12 @@
 """
 
 import logging
+from datetime import datetime, timedelta
 
-from django.core.exceptions import PermissionDenied
+from django.conf import settings
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.models import User
@@ -18,6 +21,7 @@ from apps.audit.services import record
 from apps.bookings import services as bookings
 from apps.bookings.models import Appointment
 from apps.core.crypto import sha256_hex
+from apps.core.phone import mask_phone, normalize_phone
 from apps.core.roles import Role, require_role
 from apps.core.tasks import send_sms_task
 
@@ -39,7 +43,9 @@ def payment_instructions(appointment: Appointment) -> str:
     return get_provider().instructions(appointment.reference)
 
 
-def start_checkout(*, customer: User, appointment: Appointment) -> Checkout:
+def start_checkout(*, customer: User, appointment: Appointment, payer_phone: str = "") -> Checkout:
+    """`payer_phone` is for providers that prompt the payer's phone (Yo!); it defaults to
+    the customer's own number."""
     provider = get_provider()
     if appointment.customer_id != customer.pk:
         raise PermissionDenied("Not your appointment.")
@@ -47,6 +53,8 @@ def start_checkout(*, customer: User, appointment: Appointment) -> Checkout:
         raise PaymentError("This viewing isn't waiting for payment.")
     if not provider.has_checkout:
         return Checkout(None, provider.instructions(appointment.reference))
+    if getattr(provider, "prompts_payer", False):
+        return _prompt_payer(provider, customer, appointment, payer_phone)
     with transaction.atomic():
         payment = (
             Payment.objects.select_for_update()
@@ -64,6 +72,74 @@ def start_checkout(*, customer: User, appointment: Appointment) -> Checkout:
             )
             record(actor=customer, action="payment.started", target=payment)
     return provider.checkout(payment)
+
+
+def _prompt_payer(
+    provider: object, customer: User, appointment: Appointment, payer_phone: str
+) -> Checkout:
+    """Each prompt is its own Payment with its own reference: if the payer approves two
+    prompts, both payments land and the second is refunded instead of being lost."""
+    try:
+        e164 = normalize_phone(payer_phone or customer.phone)
+    except ValidationError as exc:
+        raise PaymentError(exc.messages[0]) from exc
+    cooldown = timezone.now() - timedelta(seconds=settings.YO_PROMPT_COOLDOWN_SECONDS)
+    with transaction.atomic():
+        locked = _lock_appointment(appointment.pk)
+        if locked.status != AStatus.AWAITING_PAYMENT:
+            raise PaymentError("This viewing isn't waiting for payment.")
+        if Payment.objects.filter(
+            appointment=locked,
+            provider=provider.name,
+            status=PStatus.PENDING,
+            created_at__gte=cooldown,
+        ).exists():
+            raise PaymentError(
+                "We've just sent a payment prompt. Check your phone, or try again in a "
+                "couple of minutes."
+            )
+        payment = Payment.objects.create(
+            appointment=locked, provider=provider.name, amount_ugx=locked.fee_ugx
+        )
+        record(actor=customer, action="payment.started", target=payment)
+
+    # Outside the transaction: never hold row locks across a network call.
+    from .yo import FAILED, YoUnavailable
+
+    try:
+        result = provider.request_deposit(
+            payment,
+            msisdn=e164.lstrip("+"),
+            narrative=f"Viewing fee for {appointment.reference}",
+        )
+    except YoUnavailable:
+        # The prompt may still have gone out; the poller will find out.
+        return Checkout(None, _prompt_sent_message(e164))
+    if result.provider_ref:
+        Payment.objects.filter(pk=payment.pk).update(provider_ref=result.provider_ref)
+    if result.state == FAILED:
+        _mark_failed(payment.pk)
+        raise PaymentError(
+            "The payment request didn't go through. Check the number is registered for "
+            "mobile money and try again."
+        )
+    return Checkout(None, _prompt_sent_message(e164))
+
+
+def _prompt_sent_message(e164: str) -> str:
+    return (
+        f"We've sent a payment prompt to {mask_phone(e164)}. Approve it with your "
+        "mobile-money PIN. This page updates once the payment is confirmed."
+    )
+
+
+def _mark_failed(payment_pk: object) -> None:
+    with transaction.atomic():
+        payment = Payment.objects.select_for_update().get(pk=payment_pk)
+        if payment.status == PStatus.PENDING:
+            payment.status = PStatus.FAILED
+            payment.save(update_fields=["status", "updated_at"])
+            record(actor=None, action="payment.failed", target=payment)
 
 
 def _lock_appointment(appointment_id: object) -> Appointment:
@@ -136,7 +212,12 @@ def handle_webhook(*, body: bytes, meta: dict) -> str:
         except IntegrityError:
             return "duplicate"
 
-        found = Payment.objects.filter(reference=event.reference, provider=provider.name).first()
+        # Our reference normally; a Yo! failure notice may quote Yo!'s own reference instead.
+        found = (
+            Payment.objects.filter(provider=provider.name)
+            .filter(Q(reference=event.reference) | Q(provider_ref=event.reference))
+            .first()
+        )
         if found is None:
             outcome = "unknown_reference"
             logger.warning("Webhook for unknown payment reference")
@@ -169,6 +250,58 @@ def _apply_event(payment: Payment, event: ProviderEvent) -> str:
         record(actor=None, action="payment.failed", target=payment)
         return "failed"
     return "ignored"
+
+
+def poll_pending_payments(*, now: datetime | None = None) -> dict[str, int]:
+    """Ask the provider about pending payments whose notification hasn't arrived. Runs
+    from Celery beat. A provider without `check_status` has nothing to poll."""
+    provider = get_provider()
+    if not hasattr(provider, "check_status"):
+        return {}
+    from .yo import PENDING, SUCCEEDED, YoUnavailable
+
+    now = now or timezone.now()
+    due = Payment.objects.filter(
+        provider=provider.name,
+        status=PStatus.PENDING,
+        created_at__lte=now - timedelta(seconds=settings.YO_POLL_AFTER_SECONDS),
+        created_at__gte=now - timedelta(hours=settings.YO_POLL_MAX_AGE_HOURS),
+    ).order_by("created_at")
+    counts: dict[str, int] = {}
+    for payment in due.iterator():
+        try:
+            result = provider.check_status(payment)
+        except YoUnavailable:
+            outcome = "unavailable"
+        else:
+            if result.provider_ref and not payment.provider_ref:
+                Payment.objects.filter(pk=payment.pk).update(provider_ref=result.provider_ref)
+            if result.state == PENDING:
+                outcome = "pending"
+            elif result.state == SUCCEEDED and result.currency != CURRENCY:
+                logger.warning("Payment %s settled in an unexpected currency", payment.reference)
+                outcome = "bad_currency"
+            else:
+                outcome = _apply_polled(payment, result, succeeded=result.state == SUCCEEDED)
+        counts[outcome] = counts.get(outcome, 0) + 1
+    return counts
+
+
+def _apply_polled(payment: Payment, result: object, *, succeeded: bool) -> str:
+    event = ProviderEvent(
+        event_id="",
+        reference=payment.reference,
+        succeeded=succeeded,
+        amount_ugx=result.amount_ugx or 0,
+        currency=CURRENCY,
+        provider_txn_id=result.provider_txn_id,
+    )
+    with transaction.atomic():
+        _lock_appointment(payment.appointment_id)
+        locked = Payment.objects.select_for_update().get(pk=payment.pk)
+        if locked.status != PStatus.PENDING:
+            return "already_settled"  # a notification got there first
+        return _apply_event(locked, event)
 
 
 def record_manual_payment(

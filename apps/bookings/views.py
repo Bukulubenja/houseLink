@@ -68,10 +68,14 @@ def my_viewings(request: HttpRequest) -> HttpResponse:
 @require_GET
 def detail(request: HttpRequest, pk: str) -> HttpResponse:
     appointment = _own_appointment(request, pk)
+    provider = payments.get_provider()
+    latest_payment = appointment.payments.order_by("-created_at").first()
     context = {
         "appointment": appointment,
         "instructions": payments.payment_instructions(appointment),
-        "has_checkout": payments.get_provider().has_checkout,
+        "has_checkout": provider.has_checkout,
+        "prompts_payer": getattr(provider, "prompts_payer", False),
+        "latest_payment": latest_payment,
         "refund_on_cancel": services.refund_due_on_customer_cancel(appointment),
         "cutoff_hours": settings.CANCELLATION_REFUND_CUTOFF_HOURS,
         "support_phone": settings.SUPPORT_PHONE,
@@ -87,7 +91,11 @@ def detail(request: HttpRequest, pk: str) -> HttpResponse:
 def pay(request: HttpRequest, pk: str) -> HttpResponse:
     appointment = _own_appointment(request, pk)
     try:
-        checkout = payments.start_checkout(customer=request.user, appointment=appointment)
+        checkout = payments.start_checkout(
+            customer=request.user,
+            appointment=appointment,
+            payer_phone=request.POST.get("payer_phone", "")[:32],
+        )
     except payments.PaymentError as exc:
         messages.error(request, str(exc))
         return redirect("bookings:detail", pk=pk)
