@@ -52,3 +52,41 @@ role groups (`acquisition`, `verification`, `listing_approval`, `bookings`, `fin
 
 Locally the tests run on SQLite with an in-memory cache. CI runs them on PostgreSQL and Redis,
 which also exercises the audit-log database trigger and the row locks.
+
+## Deploying to Railway
+
+The repo ships a `Dockerfile` (one image for everything) and two Railway configs:
+`railway.json` for the web service (runs migrations before each deploy, health check on
+`/healthz/`) and `railway.worker.json` for the Celery worker with beat (reminders, lapsing
+unpaid slots, polling Yo! payments).
+
+In one Railway project, create:
+
+| Service | How | Config file (Settings → Config-as-code) |
+|---|---|---|
+| **Postgres** | New → Database → PostgreSQL | — |
+| **Redis** | New → Database → Redis | — |
+| **web** | New → GitHub repo → this repo | `railway.json` |
+| **worker** | New → GitHub repo → this repo again | `railway.worker.json` |
+
+Then generate a domain for **web** (Settings → Networking) and set these variables on both
+**web** and **worker** (shared variables make this easier):
+
+```
+DJANGO_SECRET_KEY=<50+ random chars>      # python -c "import secrets; print(secrets.token_urlsafe(50))"
+PII_HASH_KEY=<a different 50+ random chars>
+DATABASE_URL=${{Postgres.DATABASE_URL}}
+CELERY_BROKER_URL=${{Redis.REDIS_URL}}
+CACHE_URL=${{Redis.REDIS_URL}}
+DJANGO_ALLOWED_HOSTS=<your-app>.up.railway.app,healthcheck.railway.app
+DJANGO_CSRF_TRUSTED_ORIGINS=https://<your-app>.up.railway.app
+S3_ENDPOINT_URL=...  S3_ACCESS_KEY_ID=...  S3_SECRET_ACCESS_KEY=...
+S3_PUBLIC_BUCKET=...  S3_PRIVATE_BUCKET=...
+AFRICASTALKING_USERNAME=...  AFRICASTALKING_API_KEY=...  AFRICASTALKING_SANDBOX=False
+PAYMENT_PROVIDER=manual  PAYMENT_MERCHANT_NUMBER=07XXXXXXXX
+```
+
+`healthcheck.railway.app` must be in `DJANGO_ALLOWED_HOSTS` or Railway's health check is
+refused. Production refuses to start if a required value is missing (see
+`config/settings/prod.py`). Create the first staff account with
+`python manage.py createsuperuser` inside the web service (`railway ssh`).
