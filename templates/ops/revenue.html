@@ -1,0 +1,37 @@
+{% extends "ops/base.html" %}
+{% load humanize %}
+{% block title %}Revenue{% endblock %}
+{% block ops %}
+  <h1>Revenue</h1>
+  <p class="small muted">Money collected through the site, at the amount each customer paid, less refunds
+    paid out. Yo! fees aren't included: your Yo! statement shows what reached the account.</p>
+
+  <table class="table">
+    <thead><tr><th>Period</th><th>Payments</th><th>Collected (UGX)</th><th>Refunded (UGX)</th><th>Net (UGX)</th></tr></thead>
+    <tbody>{% for p in summary %}
+      <tr><th scope="row">{{ p.label }}</th><td>{{ p.payments|intcomma }}</td><td>{{ p.collected_ugx|intcomma }}</td>
+        <td>{{ p.refunded_ugx|intcomma }}</td><td><strong>{{ p.net_ugx|intcomma }}</strong></td></tr>
+    {% endfor %}</tbody>
+  </table>
+
+  <h2>By month</h2>
+  <table class="table">
+    <thead><tr><th>Month</th><th>Payments</th><th>Collected (UGX)</th><th>Refunded (UGX)</th><th>Net (UGX)</th></tr></thead>
+    <tbody>{% for p in months %}
+      <tr><th scope="row">{{ p.label }}</th><td>{{ p.payments|intcomma }}</td><td>{{ p.collected_ugx|intcomma }}</td>
+        <td>{{ p.refunded_ugx|intcomma }}</td><td>{{ p.net_ugx|intcomma }}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><th scope="row">Last 12 months</th><td>{{ months_total.payments|intcomma }}</td>
+      <td>{{ months_total.collected_ugx|intcomma }}</td><td>{{ months_total.refunded_ugx|intcomma }}</td>
+      <td><strong>{{ months_total.net_ugx|intcomma }}</strong></td></tr></tfoot>
+  </table>
+
+  <h2>Download for your accountant</h2>
+  <p>Every payment and refund, one row each, with the booking, Yo! transaction ID and whether it has been reconciled.</p>
+  <p><a class="button" href="{% url 'ops:revenue_csv' %}">All time (CSV)</a></p>
+  <form method="get" action="{% url 'ops:revenue_csv' %}">
+    <label for="month">One month</label>
+    <input id="month" name="month" type="month" value="{{ this_month }}" required>
+    <button class="link-button" type="submit">Download month (CSV)</button>
+  </form>
+{% endblock %}
