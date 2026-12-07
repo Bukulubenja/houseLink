@@ -26,3 +26,13 @@ class CodeForm(forms.Form):
             attrs={"inputmode": "numeric", "autocomplete": "one-time-code", "maxlength": "8"}
         ),
     )
+
+
+class ProfileForm(forms.Form):
+    full_name = forms.CharField(max_length=150, label="Your name")
+
+    def clean_full_name(self) -> str:
+        name = " ".join(self.cleaned_data["full_name"].split())
+        if not name:
+            raise forms.ValidationError("Enter your name.")
+        return name

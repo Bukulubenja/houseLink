@@ -25,6 +25,7 @@ def home(request: HttpRequest) -> HttpResponse:
             "featured": selectors.search(selectors.SearchFilters())[:FEATURED_HOMES],
             "kinds": Property.Kind.choices,
             "service_areas": settings.SERVICE_AREAS,
+            "viewing_fee": settings.VIEWING_FEE_UGX,
             "saved_ids": saved.saved_ids(request.user),
         },
     )

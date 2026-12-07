@@ -1,15 +1,21 @@
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 
+from apps.bookings.models import Appointment
+from apps.chat.models import Conversation
 from apps.core.net import get_client_ip
 from apps.core.phone import mask_phone
+from apps.listings.models import SavedProperty
 
 from . import services
-from .forms import CodeForm, PhoneForm
+from .forms import CodeForm, PhoneForm, ProfileForm
+from .models import User
 
 SESSION_PHONE = "signin_phone"
 SESSION_NEXT = "signin_next"
@@ -71,3 +77,28 @@ def code_step(request: HttpRequest) -> HttpResponse:
 def logout_view(request: HttpRequest) -> HttpResponse:
     logout(request)
     return redirect(settings.LOGOUT_REDIRECT_URL)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def profile(request: HttpRequest) -> HttpResponse:
+    user = request.user
+    form = ProfileForm(request.POST or None, initial={"full_name": user.full_name})
+    if request.method == "POST" and form.is_valid():
+        User.objects.filter(pk=user.pk).update(full_name=form.cleaned_data["full_name"])
+        messages.success(request, "Name saved.")
+        return redirect("accounts:profile")
+    return render(
+        request,
+        "accounts/profile.html",
+        {
+            "form": form,
+            "masked_phone": mask_phone(user.phone),
+            "initials": "".join(part[0] for part in (user.full_name or "?").split()[:2]).upper(),
+            "counts": {
+                "saved": SavedProperty.objects.filter(user=user).count(),
+                "enquiries": Conversation.objects.filter(customer=user).count(),
+                "viewings": Appointment.objects.filter(customer=user).count(),
+            },
+        },
+    )

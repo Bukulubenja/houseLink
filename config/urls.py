@@ -13,6 +13,7 @@ urlpatterns = [
     path("broker/", include("apps.bookings.broker_urls")),
     path("payments/", include("apps.payments.urls")),
     path("ops/", include("apps.ops.urls")),
+    path("messages/", include("apps.chat.urls")),
     path("landlord/", include("apps.landlords.urls")),
     path("review/", include("apps.landlords.review_urls")),
     path("", include("apps.core.urls")),

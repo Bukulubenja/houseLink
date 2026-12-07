@@ -1,6 +1,14 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load humanize static %}
 {% block title %}{{ property.title }}{% endblock %}
+{% block head %}
+  {% if property.approx_latitude is not None %}
+    <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+    <script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
+    <script src="{% static 'js/map.js' %}" defer></script>
+  {% endif %}
+  <script src="{% static 'js/share.js' %}" defer></script>
+{% endblock %}
 {% block content %}
   <article class="detail">
     {% with photos=property.photos.all %}
@@ -34,10 +42,36 @@
       </ul>
     </div>
 
+    <div class="share">
+      <button class="share__btn" type="button" data-share-url="{{ request.build_absolute_uri }}" data-share-title="{{ property.title }}" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-share"></use></svg> Share</button>
+      <a class="share__btn" href="https://wa.me/?text={{ property.title|urlencode }}%20{{ request.build_absolute_uri|urlencode }}" target="_blank" rel="noopener noreferrer">
+        <svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg> WhatsApp</a>
+      <span class="share__status small muted" role="status"></span>
+    </div>
+
     {% if property.description %}
       <section>
         <h2>About this home</h2>
         <p>{{ property.description|linebreaksbr }}</p>
+      </section>
+    {% endif %}
+
+    {% if property.feature_labels %}
+      <section>
+        <h2>Key features</h2>
+        <ul class="features">
+          {% for label in property.feature_labels %}<li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>{{ label }}</li>{% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    {% if property.approx_latitude is not None %}
+      <section>
+        <h2>Area</h2>
+        <div id="home-map" class="map map--mini" data-lat="{{ property.approx_latitude }}" data-lng="{{ property.approx_longitude }}"
+             data-radius="{{ radius }}" role="region" aria-label="Approximate area map"></div>
+        <p class="small muted">The circle shows the neighbourhood. The exact location is shared by your broker once your viewing is booked.</p>
       </section>
     {% endif %}
 
@@ -70,6 +104,8 @@
   
       <div class="cta-bar">
         <div class="cta-bar__price"><strong>UGX {{ property.rent_ugx|intcomma }}</strong><span>/ month</span></div>
+        <a class="cta-bar__ask" href="{% url 'chat:new' %}?home={{ property.pk }}" aria-label="Ask about this home">
+          <svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg></a>
         <a class="button button-gold" href="{% url 'bookings:request' property.pk %}">Request a viewing</a>
       </div>
     {% endif %}

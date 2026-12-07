@@ -6,7 +6,7 @@ from django.utils import timezone
 from apps.core.images import sanitize_image
 from apps.core.phone import normalize_phone
 
-from .models import CHECKLIST, Property, PropertyContact
+from .models import AMENITIES, CHECKLIST, Property, PropertyContact
 from .services import PropertyDetails
 
 PHOTO_ATTRS = {"accept": "image/jpeg,image/png,image/webp"}
@@ -58,10 +58,40 @@ class PropertyForm(forms.Form):
     bathrooms = forms.IntegerField(min_value=0, max_value=20, initial=1)
     furnished = forms.BooleanField(required=False)
     description = forms.CharField(widget=forms.Textarea(attrs={"rows": 4}), required=False)
+    features = forms.MultipleChoiceField(
+        choices=AMENITIES.items(),
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+        label="Key features",
+    )
+    latitude = forms.DecimalField(
+        required=False,
+        max_digits=9,
+        decimal_places=6,
+        min_value=-90,
+        max_value=90,
+        label="Latitude (private)",
+        help_text="From Google Maps: long-press the house, copy the first number. "
+        "Customers only ever see an area about 350 m wide, never this spot.",
+    )
+    longitude = forms.DecimalField(
+        required=False,
+        max_digits=9,
+        decimal_places=6,
+        min_value=-180,
+        max_value=180,
+        label="Longitude (private)",
+    )
 
     def __init__(self, *args: object, **kwargs: object) -> None:
         super().__init__(*args, **kwargs)
         self.fields["area"].choices = _area_choices()
+
+    def clean(self) -> dict:
+        data = super().clean()
+        if (data.get("latitude") is None) != (data.get("longitude") is None):
+            raise forms.ValidationError("Give both latitude and longitude, or neither.")
+        return data
 
     def details(self) -> PropertyDetails:
         return PropertyDetails(

@@ -1,0 +1,7 @@
+{% for m in chat_messages %}
+  <li class="msg {% if m.from_staff %}msg--staff{% else %}msg--customer{% endif %}{% if m.from_staff == staff_view %} msg--mine{% endif %}" data-at="{{ m.created_at.isoformat }}">
+    <p class="msg__who">{% if m.from_staff %}House Link support{% if staff_view %} · {{ m.sender.get_full_name|default:m.sender.phone }}{% endif %}{% else %}{% if staff_view %}{{ m.sender.get_full_name|default:"Customer" }}{% else %}You{% endif %}{% endif %}</p>
+    <p class="msg__body">{{ m.body|linebreaksbr }}</p>
+    <time class="msg__time" datetime="{{ m.created_at.isoformat }}">{{ m.created_at|date:"j M, H:i" }}</time>
+  </li>
+{% endfor %}

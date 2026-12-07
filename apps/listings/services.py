@@ -7,8 +7,9 @@ Rules from the operating plan:
 """
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
@@ -52,6 +53,9 @@ class PropertyDetails:
     bathrooms: int
     furnished: bool
     description: str
+    features: list[str] = field(default_factory=list)
+    latitude: Decimal | None = None
+    longitude: Decimal | None = None
 
 
 def _check_area(area: str) -> None:
@@ -89,6 +93,7 @@ def create_property(
     _check_area(details.area)
     with transaction.atomic():
         prop = Property(contact=contact, sourced_by=actor, **details.__dict__)
+        prop.refresh_approx_location()
         if authority_document is not None:
             prop.authority_sha256 = sha256_hex(authority_document.read())
             authority_document.seek(0)
@@ -119,6 +124,8 @@ def update_property(*, actor: User, prop: Property, details: PropertyDetails) ->
         }
         for name, value in changed.items():
             setattr(prop, name, value)
+        if {"latitude", "longitude"} & changed.keys():
+            prop.refresh_approx_location()
         if changed and prop.status != Status.DRAFT:
             prop.status = Status.DRAFT  # changed details must be inspected again
         prop.save()

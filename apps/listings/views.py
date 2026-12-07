@@ -6,12 +6,15 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from . import saved, selectors
 from .forms import SearchForm
-from .models import Property
+from .models import APPROX_RADIUS_METRES, Property
+
+MAP_CENTRE = {"lat": 0.354, "lng": 32.617, "zoom": 14}  # Ntinda
 
 PAGE_SIZE = 12
 
@@ -45,6 +48,30 @@ def property_list(request: HttpRequest) -> HttpResponse:
 
 
 @require_GET
+def property_map(request: HttpRequest) -> HttpResponse:
+    """Every shown home as an approximate circle: never the exact house (see approximate())."""
+    homes = selectors.search(selectors.SearchFilters()).filter(approx_latitude__isnull=False)
+    points = [
+        {
+            "title": home.title,
+            "area": home.area,
+            "rent": f"UGX {home.rent_ugx:,} / month",
+            "url": reverse("listings:detail", args=[home.pk]),
+            "photo": home.photos.all()[0].url if home.photos.all() else "",
+            "lat": float(home.approx_latitude),
+            "lng": float(home.approx_longitude),
+            "sample": home.is_sample,
+        }
+        for home in homes
+    ]
+    return render(
+        request,
+        "listings/map.html",
+        {"points": points, "radius": APPROX_RADIUS_METRES, "centre": MAP_CENTRE},
+    )
+
+
+@require_GET
 def property_detail(request: HttpRequest, pk: str) -> HttpResponse:
     prop = get_object_or_404(Property.objects.prefetch_related("photos"), pk=pk)
     if not prop.is_shown:
@@ -56,6 +83,7 @@ def property_detail(request: HttpRequest, pk: str) -> HttpResponse:
             "property": prop,
             "verification": prop.latest_approved_verification,
             "is_saved": prop.pk in saved.saved_ids(request.user),
+            "radius": APPROX_RADIUS_METRES,
         },
     )
 
