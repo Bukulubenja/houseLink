@@ -71,5 +71,19 @@ jobs:
           S3_PRIVATE_BUCKET: ci-private
           PAYMENT_MERCHANT_NUMBER: "0772000000"
 
+      # The production image runs this; a CSS/JS file pointing at a missing file fails it.
+      - name: Static files build with production storage
+        run: python manage.py collectstatic --noinput
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          DJANGO_SECRET_KEY: ci-only-${{ github.run_id }}-not-a-real-secret-key-0123456789
+          PII_HASH_KEY: ci-only-${{ github.run_id }}-not-a-real-pii-key-abcdefghijk
+          CELERY_BROKER_URL: redis://localhost:6379/0
+          S3_ACCESS_KEY_ID: ci
+          S3_SECRET_ACCESS_KEY: ci
+          S3_PUBLIC_BUCKET: ci-public
+          S3_PRIVATE_BUCKET: ci-private
+          PAYMENT_MERCHANT_NUMBER: "0772000000"
+
       - name: Dependency vulnerabilities
         run: pip-audit -r requirements.txt
