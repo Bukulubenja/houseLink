@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import revenue_views, views
 
 app_name = "ops"
 
@@ -17,6 +17,8 @@ urlpatterns = [
     path("brokers/", views.broker_list, name="broker_list"),
     path("brokers/<uuid:pk>/status/", views.broker_status, name="broker_status"),
     path("finance/", views.finance, name="finance"),
+    path("finance/revenue/", revenue_views.revenue_report, name="revenue"),
+    path("finance/revenue.csv", revenue_views.revenue_csv, name="revenue_csv"),
     path("finance/payments/record/", views.record_payment, name="record_payment"),
     path(
         "finance/payments/<uuid:pk>/reconcile/", views.reconcile_payment, name="reconcile_payment"
