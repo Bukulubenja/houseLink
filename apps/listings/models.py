@@ -9,6 +9,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.templatetags.static import static
 from django.utils import timezone
 
 from apps.core.models import PublicModel
@@ -51,9 +52,17 @@ def photo_upload_to(instance: "PropertyPhoto", filename: str) -> str:
 
 
 class PropertyQuerySet(models.QuerySet):
-    def bookable(self) -> "PropertyQuerySet":
-        """Published and inside its recheck window: the only listings customers can see."""
+    def _live(self) -> "PropertyQuerySet":
         return self.filter(status=Property.Status.PUBLISHED, recheck_due_at__gt=timezone.now())
+
+    def bookable(self) -> "PropertyQuerySet":
+        """Real, published and inside its recheck window: the only homes customers can book."""
+        return self._live().filter(is_sample=False)
+
+    def shown(self) -> "PropertyQuerySet":
+        """What public pages list: bookable homes, plus sample listings when switched on."""
+        live = self._live()
+        return live if settings.SHOW_SAMPLE_LISTINGS else live.filter(is_sample=False)
 
 
 class Property(PublicModel):
@@ -84,6 +93,12 @@ class Property(PublicModel):
     bathrooms = models.PositiveSmallIntegerField(default=1)
     furnished = models.BooleanField(default=False)
     description = models.TextField(blank=True)
+    is_sample = models.BooleanField(
+        default=False,
+        editable=False,
+        help_text="Showcase listing with stock photos. Never bookable; shown only when "
+        "SHOW_SAMPLE_LISTINGS is on.",
+    )
 
     contact = models.ForeignKey(
         PropertyContact, on_delete=models.PROTECT, related_name="properties"
@@ -123,10 +138,22 @@ class Property(PublicModel):
     @property
     def is_bookable(self) -> bool:
         return (
-            self.status == self.Status.PUBLISHED
+            not self.is_sample
+            and self.status == self.Status.PUBLISHED
             and self.recheck_due_at is not None
             and self.recheck_due_at > timezone.now()
         )
+
+    @property
+    def is_shown(self) -> bool:
+        if self.is_sample:
+            return (
+                settings.SHOW_SAMPLE_LISTINGS
+                and self.status == self.Status.PUBLISHED
+                and self.recheck_due_at is not None
+                and self.recheck_due_at > timezone.now()
+            )
+        return self.is_bookable
 
     @property
     def latest_approved_verification(self) -> "Verification | None":
@@ -139,7 +166,10 @@ class Property(PublicModel):
 
 class PropertyPhoto(PublicModel):
     property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="photos")
-    image = models.ImageField(upload_to=photo_upload_to)
+    image = models.ImageField(upload_to=photo_upload_to, blank=True)
+    static_path = models.CharField(
+        max_length=120, blank=True, help_text="Sample listings only: a file under static/."
+    )
     caption = models.CharField(max_length=120, blank=True)
     position = models.PositiveSmallIntegerField(default=0)
     added_by = models.ForeignKey(
@@ -148,6 +178,10 @@ class PropertyPhoto(PublicModel):
 
     class Meta:
         ordering = ["position", "created_at"]
+
+    @builtins.property  # the `property` field above shadows the builtin in this class body
+    def url(self) -> str:
+        return static(self.static_path) if self.static_path else self.image.url
 
 
 # What the verifier must confirm on site. Shown to customers as "what we checked".

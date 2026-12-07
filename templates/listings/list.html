@@ -4,6 +4,11 @@
   <h1 class="page-title">Available homes</h1>
   <p class="muted">Every home here was inspected by our team; each listing shows when.</p>
 
+  {% if show_samples %}
+    <p class="sample-banner" role="note"><strong>Preview:</strong> homes marked "Sample listing"
+      are examples with stock photos. They are not real homes and can't be booked.</p>
+  {% endif %}
+
   <form method="get" class="filter-panel" role="search">
     <div class="filter-row">
       <div>

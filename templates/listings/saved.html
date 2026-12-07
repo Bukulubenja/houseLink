@@ -9,7 +9,7 @@
         <li class="saved-item{% if not home.is_bookable %} is-gone{% endif %}">
           <div class="saved-item__media">
             {% with photo=home.photos.all|first %}
-              {% if photo %}<img src="{{ photo.image.url }}" alt="" loading="lazy">
+              {% if photo %}<img src="{{ photo.url }}" alt="" loading="lazy">
               {% else %}<div class="photo-placeholder" aria-hidden="true"><svg class="icon"><use href="#i-home"></use></svg></div>{% endif %}
             {% endwith %}
           </div>

@@ -14,7 +14,7 @@
   {% if can_edit %}<p><a href="{% url 'ops:property_edit' property.pk %}">Edit details</a> <span class="small muted">(pause first if published; edits need a new inspection)</span></p>{% endif %}
 
   <h2>Photos ({{ property.photos.count }})</h2>
-  <div class="doc-grid">{% for photo in property.photos.all %}<figure><img src="{{ photo.image.url }}" alt=""><figcaption>{{ photo.caption }}</figcaption></figure>{% endfor %}</div>
+  <div class="doc-grid">{% for photo in property.photos.all %}<figure><img src="{{ photo.url }}" alt=""><figcaption>{{ photo.caption }}</figcaption></figure>{% endfor %}</div>
   {% if can_photo %}
     <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
       <input type="hidden" name="form" value="photo">

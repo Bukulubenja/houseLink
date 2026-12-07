@@ -17,6 +17,11 @@
     </form>
   </section>
 
+  {% if show_samples %}
+    <p class="sample-banner" role="note"><strong>Preview:</strong> homes marked "Sample listing"
+      are examples with stock photos. They are not real homes and can't be booked.</p>
+  {% endif %}
+
   <nav class="categories" aria-label="Browse by type">
     {% for value, label in kinds %}
       <a class="category" href="{% url 'listings:list' %}?kind={{ value }}">
