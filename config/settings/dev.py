@@ -9,3 +9,4 @@ PII_HASH_KEY = PII_HASH_KEY or "dev-only-insecure-pii-key"
 
 CELERY_TASK_ALWAYS_EAGER = True
 SMS_BACKEND = "apps.core.sms.ConsoleBackend"  # codes are printed in the runserver console
+SHOW_SAMPLE_LISTINGS = env.bool("SHOW_SAMPLE_LISTINGS", default=True)

@@ -1,9 +1,8 @@
-# Demo photos: local development only
+# Sample listing photos
 
-These photos are for the `seed_demo` command, so the site can be previewed with realistic
-content. They are stock photos, **not** Crib Link listings, and must never be shown as real
-homes. `seed_demo` refuses to run unless `DEBUG` is on, and the folder is left out of the
-production image (`.dockerignore`).
+Used by `manage.py seed_demo` for sample listings. They are stock photos, **not** Crib Link
+homes. Sample listings are labelled on every page, can never be booked or saved, and only
+appear when `SHOW_SAMPLE_LISTINGS` is on.
 
 All are free under the Unsplash License (https://unsplash.com/license), downloaded at 1200 px wide.
 

@@ -47,7 +47,7 @@ def property_list(request: HttpRequest) -> HttpResponse:
 @require_GET
 def property_detail(request: HttpRequest, pk: str) -> HttpResponse:
     prop = get_object_or_404(Property.objects.prefetch_related("photos"), pk=pk)
-    if not prop.is_bookable:
+    if not prop.is_shown:
         raise Http404
     return render(
         request,

@@ -1,13 +1,13 @@
-"""Fill a local database with demo listings that use the stock photos in demo_photos/.
+"""Create sample listings that use the stock photos in static/demo/.
 
-Local development only: the photos are not real Crib Link homes, so this refuses to run
-unless DEBUG is on. Running it again replaces the previous demo listings."""
+Samples are labelled on every page, are never bookable or saveable, and only appear when
+SHOW_SAMPLE_LISTINGS is on, so this is safe to run on the live site as a showcase.
+Running it again replaces the previous samples."""
 
 from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
-from django.core.files import File
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import ProtectedError, QuerySet
@@ -16,7 +16,6 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.bookings.models import Appointment, Feedback, ViewingReport
 from apps.listings.models import (
-    CHECKLIST,
     Property,
     PropertyContact,
     PropertyPhoto,
@@ -24,12 +23,13 @@ from apps.listings.models import (
 )
 from apps.payments.models import Payment, Refund
 
-PHOTOS = Path(__file__).resolve().parents[2] / "demo_photos"
+PHOTOS = Path(__file__).resolve().parents[4] / "static" / "demo"
+SAMPLE_LIFETIME = timedelta(days=3650)  # never due for re-inspection; samples aren't inspected
 DEMO_CONTACT = {"name": "Demo owner", "phone": "+256700000002"}
 DEMO_STAFF_PHONE = "+256700000099"
 DESCRIPTION = (
-    "{blurb}\n\nDemo listing for local development. Photos from Unsplash (see "
-    "demo_photos/CREDITS.md); this is not a real home."
+    "{blurb}\n\nSample listing with stock photos from Unsplash. This is not a real home "
+    "and can't be booked."
 )
 
 LISTINGS = [
@@ -103,11 +103,9 @@ LISTINGS = [
 
 
 class Command(BaseCommand):
-    help = "Create demo listings with stock photos (local development only)."
+    help = "Create labelled, unbookable sample listings with stock photos."
 
     def handle(self, *args: object, **options: object) -> None:
-        if not settings.DEBUG:
-            raise CommandError("seed_demo only runs with DEBUG on: its photos are not real homes.")
         missing = sorted(
             {name for row in LISTINGS for name in row[7]} - {p.stem for p in PHOTOS.glob("*.jpg")}
         )
@@ -120,12 +118,17 @@ class Command(BaseCommand):
                 "Old demo listings are still referenced by other records. Start from an "
                 "empty database."
             ) from exc
-        self.stdout.write(self.style.SUCCESS(f"Created {created} demo listings."))
+        self.stdout.write(self.style.SUCCESS(f"Created {created} sample listings."))
+        if not settings.SHOW_SAMPLE_LISTINGS:
+            self.stdout.write("They stay hidden until SHOW_SAMPLE_LISTINGS is on.")
 
     @staticmethod
     def _clear_old_demo(old: QuerySet[Property]) -> None:
-        """Remove earlier demo listings and any local test bookings made on them."""
+        """Remove earlier samples. Local test bookings on old demo homes go too, but only
+        with DEBUG on: on a live site a booking is never deleted by this command."""
         appointments = Appointment.objects.filter(property__in=old)
+        if not settings.DEBUG:
+            appointments = appointments.none()
         Refund.objects.filter(payment__appointment__in=appointments).delete()
         Payment.objects.filter(appointment__in=appointments).delete()
         Feedback.objects.filter(appointment__in=appointments).delete()
@@ -136,8 +139,10 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def _seed(self) -> int:
-        staff = User.objects.filter(phone=DEMO_STAFF_PHONE).first() or User.objects.create_user(
-            DEMO_STAFF_PHONE, full_name="Demo staff"
+        staff = (
+            User.objects.filter(is_superuser=True).order_by("date_joined").first()
+            or User.objects.filter(phone=DEMO_STAFF_PHONE).first()
+            or User.objects.create_user(DEMO_STAFF_PHONE, full_name="Demo staff")
         )
         contact, _ = PropertyContact.objects.get_or_create(
             **DEMO_CONTACT,
@@ -162,26 +167,15 @@ class Command(BaseCommand):
                 description=DESCRIPTION.format(blurb=blurb),
                 contact=contact,
                 status=Property.Status.PUBLISHED,
+                is_sample=True,
                 sourced_by=staff,
                 published_at=now - timedelta(days=i),
-                last_verified_at=now - timedelta(days=i),
-                recheck_due_at=now + timedelta(days=30),
+                recheck_due_at=now + SAMPLE_LIFETIME,
             )
-            for position, name in enumerate(photos):
-                with (PHOTOS / f"{name}.jpg").open("rb") as fh:
-                    PropertyPhoto.objects.create(
-                        property=prop,
-                        image=File(fh, name=f"{name}.jpg"),
-                        position=position,
-                        added_by=staff,
-                    )
-            Verification.objects.create(
-                property=prop,
-                verified_by=staff,
-                checked_at=now - timedelta(days=i),
-                checklist=dict.fromkeys(CHECKLIST, True),
-                decision=Verification.Decision.APPROVED,
-                decided_by=staff,
-                decided_at=now - timedelta(days=i),
+            PropertyPhoto.objects.bulk_create(
+                PropertyPhoto(
+                    property=prop, static_path=f"demo/{name}.jpg", position=position, added_by=staff
+                )
+                for position, name in enumerate(photos)
             )
         return len(LISTINGS)

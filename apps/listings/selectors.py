@@ -18,7 +18,7 @@ class SearchFilters:
 
 
 def search(filters: SearchFilters) -> QuerySet[Property]:
-    qs = Property.objects.bookable().prefetch_related(
+    qs = Property.objects.shown().prefetch_related(
         Prefetch("photos", queryset=PropertyPhoto.objects.order_by("position", "created_at"))
     )
     if filters.area:
@@ -31,4 +31,4 @@ def search(filters: SearchFilters) -> QuerySet[Property]:
         qs = qs.filter(bedrooms__gte=filters.bedrooms)
     if filters.kind:
         qs = qs.filter(kind=filters.kind)
-    return qs.order_by("-last_verified_at")
+    return qs.order_by("is_sample", "-last_verified_at")
