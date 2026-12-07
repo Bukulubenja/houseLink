@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.bookings",
     "apps.payments",
     "apps.ops",
+    "apps.chat",
 ]
 
 MIDDLEWARE = [
@@ -114,7 +115,7 @@ SECURE_CSP = {
     "default-src": [CSP.SELF],
     "script-src": [CSP.SELF, CSP.NONCE],
     "style-src": [CSP.SELF],
-    "img-src": [CSP.SELF, "data:"],
+    "img-src": [CSP.SELF, "data:", "https://tile.openstreetmap.org"],
     "font-src": [CSP.SELF],
     "connect-src": [CSP.SELF],
     "object-src": [CSP.NONE],

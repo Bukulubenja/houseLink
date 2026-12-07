@@ -1,7 +1,12 @@
 {% extends "base.html" %}
+{% load static %}
+{% block head %}<script src="{% static 'js/price-range.js' %}" defer></script>{% endblock %}
 {% block title %}Available homes{% endblock %}
 {% block content %}
-  <h1 class="page-title">Available homes</h1>
+  <div class="section-head">
+    <h1 class="page-title">Available homes</h1>
+    <a href="{% url 'listings:map' %}"><svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg> Map view</a>
+  </div>
   <p class="muted">Every home here was inspected by our team; each listing shows when.</p>
 
   {% if show_samples %}
@@ -21,6 +26,13 @@
       <div>
         <label for="{{ form.max_rent.id_for_label }}">{{ form.max_rent.label }}</label>{{ form.max_rent }}
         {% for error in form.max_rent.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+    </div>
+    <div class="price-range" data-min="0" data-max="5000000" data-step="50000" hidden>
+      <p class="price-range__label"><span>Price range</span> <output class="price-range__value"></output></p>
+      <div class="price-range__track">
+        <input type="range" aria-label="Minimum rent" class="price-range__lo">
+        <input type="range" aria-label="Maximum rent" class="price-range__hi">
       </div>
     </div>
     <fieldset class="chips">

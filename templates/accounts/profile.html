@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Your profile{% endblock %}
+{% block content %}
+  <div class="profile">
+    <section class="profile__card">
+      <span class="avatar avatar--lg" aria-hidden="true">{{ initials }}</span>
+      <h1>{{ user.full_name|default:"Add your name" }}</h1>
+      <p class="muted">{{ masked_phone }}</p>
+      <p><span class="badge badge-ok"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Phone verified</span></p>
+      <dl class="stats">
+        <div><dt>Saved</dt><dd><a href="{% url 'listings:saved' %}">{{ counts.saved }}</a></dd></div>
+        <div><dt>Enquiries</dt><dd><a href="{% url 'chat:inbox' %}">{{ counts.enquiries }}</a></dd></div>
+        <div><dt>Viewings</dt><dd><a href="{% url 'bookings:list' %}">{{ counts.viewings }}</a></dd></div>
+      </dl>
+    </section>
+
+    <ul class="menu">
+      <li><a href="{% url 'bookings:list' %}"><span class="menu__icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg></span>
+        <span><strong>My viewings</strong><span class="small muted">Requests, payments and broker details</span></span>
+        <svg class="icon menu__chev" aria-hidden="true"><use href="#i-chevron"></use></svg></a></li>
+      <li><a href="{% url 'chat:inbox' %}"><span class="menu__icon"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg></span>
+        <span><strong>Messages</strong><span class="small muted">Your conversations with our team</span></span>
+        <svg class="icon menu__chev" aria-hidden="true"><use href="#i-chevron"></use></svg></a></li>
+      <li><a href="{% url 'listings:saved' %}"><span class="menu__icon"><svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg></span>
+        <span><strong>Saved homes</strong><span class="small muted">Your shortlist</span></span>
+        <svg class="icon menu__chev" aria-hidden="true"><use href="#i-chevron"></use></svg></a></li>
+      <li><a href="{% url 'chat:new' %}"><span class="menu__icon"><svg class="icon" aria-hidden="true"><use href="#i-help"></use></svg></span>
+        <span><strong>Help &amp; support</strong><span class="small muted">Ask us anything</span></span>
+        <svg class="icon menu__chev" aria-hidden="true"><use href="#i-chevron"></use></svg></a></li>
+    </ul>
+
+    <section class="card">
+      <h2><svg class="icon" aria-hidden="true"><use href="#i-cog"></use></svg> Account settings</h2>
+      <form method="post">
+        {% csrf_token %}
+        <label for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>{{ form.full_name }}
+        {% for error in form.full_name.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        <button class="button" type="submit">Save</button>
+      </form>
+      <form method="post" action="{% url 'accounts:logout' %}" class="signout">{% csrf_token %}
+        <button class="link-button" type="submit">Sign out</button></form>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}Messages{% endblock %}
+{% block head %}<script src="{% static 'js/chat.js' %}" defer></script>{% endblock %}
+{% block content %}
+  <div class="chat">
+    <header class="chat__head">
+      <a class="chat__back" href="{% if staff_view %}{% url 'chat:ops_inbox' %}{% else %}{% url 'chat:inbox' %}{% endif %}" aria-label="Back to messages">
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+      <span class="avatar avatar--brand" aria-hidden="true"><svg class="icon"><use href="#i-home"></use></svg></span>
+      <div>
+        <h1>{% if staff_view %}{{ conversation.customer.get_full_name|default:conversation.customer.phone }}{% else %}House Link support{% endif %}</h1>
+        <p class="small muted">{% if staff_view %}{{ conversation.customer.phone }} · {{ conversation.get_status_display }}{% else %}We usually reply within a few hours{% endif %}</p>
+      </div>
+      {% if staff_view and conversation.status == "open" %}
+        <form method="post" action="{% url 'chat:ops_close' conversation.pk %}" class="chat__close">{% csrf_token %}
+          <button class="link-button" type="submit">Close</button></form>
+      {% endif %}
+    </header>
+
+    {% if conversation.property %}{% with home=conversation.property %}
+      <a class="chat__about" href="{% url 'listings:detail' home.pk %}">
+        {% with photo=home.photos.all|first %}{% if photo %}<img src="{{ photo.url }}" alt="">{% endif %}{% endwith %}
+        <span><strong>{{ home.title }}</strong><br><span class="small muted">{{ home.area }} · UGX {{ home.rent_ugx|intcomma }} / month</span></span>
+      </a>
+    {% endwith %}{% endif %}
+    {% if viewing %}
+      <p class="notice small">Viewing: {{ viewing.get_status_display }}.
+        <a href="{% if staff_view %}{% url 'ops:booking_detail' viewing.pk %}{% else %}{% url 'bookings:detail' viewing.pk %}{% endif %}">Open the viewing</a>
+        {% if not staff_view %}— once it's paid, your broker's details are there.{% endif %}</p>
+    {% endif %}
+
+    <ol class="chat__log" id="chat-log" aria-live="polite"
+        data-poll="{% url 'chat:poll' conversation.pk %}">
+      {% include "chat/_messages.html" %}
+    </ol>
+
+    <form class="chat__form" method="post" id="chat-form">
+      {% csrf_token %}
+      <label class="visually-hidden" for="chat-body">Message</label>
+      <textarea id="chat-body" name="body" rows="1" maxlength="2000" required placeholder="Type a message…"></textarea>
+      <button class="chat__send" type="submit" aria-label="Send">
+        <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg></button>
+    </form>
+    <p class="chat__error error" id="chat-error" role="alert" hidden></p>
+    {% if not staff_view %}<p class="small muted chat__note">For your safety, keep payments on House Link. Our team will never ask for your PIN.</p>{% endif %}
+  </div>
+{% endblock %}

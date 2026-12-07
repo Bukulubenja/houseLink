@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Map of homes{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+  <script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
+  <script src="{% static 'js/map.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+  <div class="section-head">
+    <h1 class="page-title">Map</h1>
+    <a href="{% url 'listings:list' %}">List view <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+  </div>
+  <p class="small muted">Circles show the neighbourhood, not the exact house. Your broker
+    shares the exact location once a viewing is booked.</p>
+  {% if show_samples %}<p class="sample-banner" role="note"><strong>Preview:</strong> gold circles are sample listings, not real homes.</p>{% endif %}
+  {{ points|json_script:"map-points" }}
+  <div id="homes-map" class="map map--full" data-radius="{{ radius }}"
+       data-lat="{{ centre.lat }}" data-lng="{{ centre.lng }}" data-zoom="{{ centre.zoom }}"
+       role="region" aria-label="Map of homes"></div>
+  {% if not points %}<p class="empty">No homes on the map yet.</p>{% endif %}
+{% endblock %}

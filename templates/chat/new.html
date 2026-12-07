@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}New message{% endblock %}
+{% block content %}
+  <section class="card narrow">
+    <h1>{% if property %}Ask about this home{% else %}Message House Link{% endif %}</h1>
+    {% if property %}
+      <p class="muted">{{ property.title }} · {{ property.area }} · UGX {{ property.rent_ugx|intcomma }} / month</p>
+    {% endif %}
+    <p class="small muted">Our support team replies here. Owners' and brokers' numbers stay private
+      until a viewing is paid.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% if property %}<input type="hidden" name="home" value="{{ property.pk }}">{% endif %}
+      <label for="id_body">Your message</label>
+      <textarea id="id_body" name="body" rows="5" maxlength="2000" required>{{ body }}</textarea>
+      {% if error %}<p class="error">{{ error }}</p>{% endif %}
+      <button class="button" type="submit">Send</button>
+    </form>
+  </section>
+{% endblock %}

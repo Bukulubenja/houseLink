@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+  <div class="section-head">
+    <h1 class="page-title">Messages</h1>
+    <a class="button pill-button" href="{% url 'chat:new' %}">New message</a>
+  </div>
+  <p class="muted">Questions about a home, a viewing or a payment? Our team answers here.</p>
+  {% if conversations %}
+    <ul class="convo-list">
+      {% for c in conversations %}
+        <li><a class="convo{% if c.unread %} is-unread{% endif %}" href="{% url 'chat:thread' c.pk %}">
+          <span class="avatar avatar--brand" aria-hidden="true"><svg class="icon"><use href="#i-home"></use></svg></span>
+          <span class="convo__text"><strong>{% if c.property %}{{ c.property.title }}{% else %}General question{% endif %}</strong>
+            <span class="small muted">{{ c.last_message_at|date:"j M, H:i" }} · {{ c.get_status_display }}</span></span>
+          {% if c.unread %}<span class="dot" aria-label="New reply"></span>{% endif %}
+        </a></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty"><p>No messages yet. Ask us anything about a home or a viewing.</p>
+      <a class="button" href="{% url 'chat:new' %}">Start a conversation</a></div>
+  {% endif %}
+{% endblock %}

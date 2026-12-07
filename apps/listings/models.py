@@ -5,7 +5,10 @@ PUBLISHED -> PAUSED / RENTED / EXPIRED. An expired listing needs a fresh inspect
 """
 
 import builtins
+import math
+import secrets
 import uuid
+from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
@@ -51,6 +54,43 @@ def photo_upload_to(instance: "PropertyPhoto", filename: str) -> str:
     return f"listings/{instance.property_id}/{uuid.uuid4().hex}.jpg"
 
 
+# Amenities staff can tick when listing a home; shown as "Key features".
+AMENITIES = {
+    "parking": "Parking",
+    "security": "Security guard",
+    "fenced": "Fenced compound",
+    "water_tank": "Water tank",
+    "backup_power": "Backup power",
+    "solar": "Solar",
+    "wifi": "Wi-Fi ready",
+    "tiled": "Tiled floors",
+    "garden": "Garden",
+    "balcony": "Balcony",
+    "pool": "Swimming pool",
+    "staff_quarters": "Staff quarters",
+}
+
+# How far the public map circle may sit from the real spot, and how big it is drawn.
+APPROX_JITTER_METRES = 200
+APPROX_RADIUS_METRES = 350
+
+
+def approximate(lat: Decimal, lng: Decimal) -> tuple[Decimal, Decimal]:
+    """A random point within APPROX_JITTER_METRES of (lat, lng), rounded to ~100 m, so the
+    public map never reveals the exact house. Kampala is near the equator, so one degree
+    is about 111 km in both directions."""
+    rng = secrets.SystemRandom()
+    distance = APPROX_JITTER_METRES * math.sqrt(rng.random())
+    angle = rng.uniform(0, 2 * math.pi)
+    dlat = distance * math.cos(angle) / 111_000
+    dlng = distance * math.sin(angle) / 111_000
+    step = Decimal("0.001")
+    return (
+        (lat + Decimal(str(dlat))).quantize(step),
+        (lng + Decimal(str(dlng))).quantize(step),
+    )
+
+
 class PropertyQuerySet(models.QuerySet):
     def _live(self) -> "PropertyQuerySet":
         return self.filter(status=Property.Status.PUBLISHED, recheck_due_at__gt=timezone.now())
@@ -93,6 +133,22 @@ class Property(PublicModel):
     bathrooms = models.PositiveSmallIntegerField(default=1)
     furnished = models.BooleanField(default=False)
     description = models.TextField(blank=True)
+    features = models.JSONField(default=list, blank=True, help_text="Keys of AMENITIES")
+    latitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True, help_text="Private: exact spot"
+    )
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    approx_latitude = models.DecimalField(
+        max_digits=8,
+        decimal_places=3,
+        null=True,
+        blank=True,
+        editable=False,
+        help_text="Public: a nearby point for the map circle, never the exact house",
+    )
+    approx_longitude = models.DecimalField(
+        max_digits=8, decimal_places=3, null=True, blank=True, editable=False
+    )
     is_sample = models.BooleanField(
         default=False,
         editable=False,
@@ -143,6 +199,16 @@ class Property(PublicModel):
             and self.recheck_due_at is not None
             and self.recheck_due_at > timezone.now()
         )
+
+    def refresh_approx_location(self) -> None:
+        if self.latitude is None or self.longitude is None:
+            self.approx_latitude = self.approx_longitude = None
+        else:
+            self.approx_latitude, self.approx_longitude = approximate(self.latitude, self.longitude)
+
+    @property
+    def feature_labels(self) -> list[str]:
+        return [AMENITIES[key] for key in self.features if key in AMENITIES]
 
     @property
     def is_shown(self) -> bool:

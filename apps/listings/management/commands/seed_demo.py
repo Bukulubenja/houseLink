@@ -5,6 +5,7 @@ SHOW_SAMPLE_LISTINGS is on, so this is safe to run on the live site as a showcas
 Running it again replaces the previous samples."""
 
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 
 from django.conf import settings
@@ -20,6 +21,7 @@ from apps.listings.models import (
     PropertyContact,
     PropertyPhoto,
     Verification,
+    approximate,
 )
 from apps.payments.models import Payment, Refund
 
@@ -102,6 +104,23 @@ LISTINGS = [
 ]
 
 
+# Approximate neighbourhood centres; each sample gets a random point near one.
+AREA_CENTRES = {
+    "Ntinda": (Decimal("0.3530"), Decimal("32.6160")),
+    "Kiwatule": (Decimal("0.3700"), Decimal("32.6270")),
+    "Naguru": (Decimal("0.3380"), Decimal("32.6120")),
+    "Kigoowa": (Decimal("0.3640"), Decimal("32.6350")),
+}
+FEATURES = [
+    ["parking", "security", "fenced", "water_tank", "backup_power", "garden", "tiled"],
+    ["parking", "fenced", "water_tank", "tiled", "garden"],
+    ["security", "backup_power", "wifi", "balcony", "tiled"],
+    ["parking", "security", "fenced", "pool", "garden", "solar", "staff_quarters"],
+    ["water_tank", "tiled", "wifi"],
+    ["parking", "fenced", "garden", "water_tank"],
+]
+
+
 class Command(BaseCommand):
     help = "Create labelled, unbookable sample listings with stock photos."
 
@@ -171,7 +190,11 @@ class Command(BaseCommand):
                 sourced_by=staff,
                 published_at=now - timedelta(days=i),
                 recheck_due_at=now + SAMPLE_LIFETIME,
+                features=FEATURES[i % len(FEATURES)],
             )
+            if area in AREA_CENTRES:
+                prop.approx_latitude, prop.approx_longitude = approximate(*AREA_CENTRES[area])
+                prop.save(update_fields=["approx_latitude", "approx_longitude"])
             PropertyPhoto.objects.bulk_create(
                 PropertyPhoto(
                     property=prop, static_path=f"demo/{name}.jpg", position=position, added_by=staff

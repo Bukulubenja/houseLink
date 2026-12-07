@@ -15,15 +15,14 @@
       <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg> Crib Link</a>
     <nav class="nav" aria-label="Main">
       <a href="{% url 'listings:list' %}">Homes</a>
+      <a href="{% url 'listings:map' %}">Map</a>
       {% if user.is_authenticated %}
         <a href="{% url 'listings:saved' %}">Saved</a>
+        <a href="{% url 'chat:inbox' %}">Messages</a>
         <a href="{% url 'bookings:list' %}">My viewings</a>
         {% if nav_is_broker %}<a href="{% url 'broker:home' %}">Broker</a>{% endif %}
         {% if nav_is_ops %}<a href="{% url 'ops:dashboard' %}">Ops</a>{% endif %}
-        <form method="post" action="{% url 'accounts:logout' %}">
-          {% csrf_token %}
-          <button class="link-button" type="submit">Sign out</button>
-        </form>
+        <a class="pill" href="{% url 'accounts:profile' %}">Profile</a>
       {% else %}
         <a class="pill" href="{% url 'accounts:login' %}">Sign in</a>
       {% endif %}
@@ -41,17 +40,14 @@
   <nav class="tabbar" aria-label="Quick">
     <a href="{% url 'core:home' %}" {% if path == "/" %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg>Home</a>
-    <a href="{% url 'listings:list' %}" {% if path == "/homes/" %}aria-current="page"{% endif %}>
+    <a href="{% url 'listings:list' %}" {% if path == "/homes/" or path == "/homes/map/" %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>Search</a>
     <a href="{% url 'listings:saved' %}" {% if path == "/homes/saved/" %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg>Saved</a>
-    {% if user.is_authenticated %}
-      <a href="{% url 'bookings:list' %}" {% if "/viewings/" in path %}aria-current="page"{% endif %}>
-        <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>Viewings</a>
-    {% else %}
-      <a href="{% url 'accounts:login' %}">
-        <svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg>Sign in</a>
-    {% endif %}
+    <a href="{% url 'chat:inbox' %}" {% if "/messages/" in path %}aria-current="page"{% endif %}>
+      <svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg>Chat</a>
+    <a href="{% if user.is_authenticated %}{% url 'accounts:profile' %}{% else %}{% url 'accounts:login' %}{% endif %}" {% if path == "/accounts/profile/" or "/viewings/" in path %}aria-current="page"{% endif %}>
+      <svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg>{% if user.is_authenticated %}Profile{% else %}Sign in{% endif %}</a>
   </nav>
   {% endwith %}
 </body>
