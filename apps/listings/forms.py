@@ -20,8 +20,15 @@ class SearchForm(forms.Form):
     area = forms.ChoiceField(required=False)
     min_rent = forms.IntegerField(required=False, min_value=0, label="Min rent (UGX)")
     max_rent = forms.IntegerField(required=False, min_value=0, label="Max rent (UGX)")
-    bedrooms = forms.IntegerField(required=False, min_value=0, max_value=10, label="Bedrooms (min)")
-    kind = forms.ChoiceField(required=False, label="Type")
+    bedrooms = forms.TypedChoiceField(
+        required=False,
+        coerce=int,
+        empty_value=None,
+        choices=[("", "Any"), *((str(n), f"{n}+") for n in range(1, 5))],
+        widget=forms.RadioSelect,
+        label="Bedrooms",
+    )
+    kind = forms.ChoiceField(required=False, label="Type", widget=forms.RadioSelect)
 
     def __init__(self, *args: object, **kwargs: object) -> None:
         super().__init__(*args, **kwargs)
