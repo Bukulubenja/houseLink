@@ -1,10 +1,8 @@
 {% extends "base.html" %}
-{% load static %}
 {% block title %}Find a home. View it with confidence.{% endblock %}
 {% block content %}
-  <section class="landing">
-    <img class="landing__bg" src="{% static 'demo/house-1.jpg' %}" alt="" fetchpriority="high">
-    <div class="landing__inner">
+  <section class="hero-panel hero-panel--centered">
+    <div class="hero-panel__inner">
       <p class="eyebrow">{% if user.is_authenticated and user.get_short_name %}Hello, {{ user.get_short_name }} 👋{% else %}<svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>{{ service_areas|join:" · " }}{% endif %}</p>
       <h1>Find your next home.<br>View it with confidence.</h1>
       <p class="lede">Rentals our team has inspected, organised viewings, and a Crib Link
