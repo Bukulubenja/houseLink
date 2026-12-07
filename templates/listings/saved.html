@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Saved homes{% endblock %}
+{% block content %}
+  <h1 class="page-title">Saved homes</h1>
+  {% if saved %}
+    <ul class="saved-list">
+      {% for item in saved %}{% with home=item.property %}
+        <li class="saved-item{% if not home.is_bookable %} is-gone{% endif %}">
+          <div class="saved-item__media">
+            {% with photo=home.photos.all|first %}
+              {% if photo %}<img src="{{ photo.image.url }}" alt="" loading="lazy">
+              {% else %}<div class="photo-placeholder" aria-hidden="true"><svg class="icon"><use href="#i-home"></use></svg></div>{% endif %}
+            {% endwith %}
+          </div>
+          <div class="saved-item__body">
+            {% if home.is_bookable %}
+              <h2><a href="{% url 'listings:detail' home.pk %}">{{ home.title }}</a></h2>
+              <p class="loc"><svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>{{ home.area }}</p>
+              <p class="price">UGX {{ home.rent_ugx|intcomma }}<span> / month</span></p>
+              <ul class="facts">
+                <li><svg class="icon" aria-hidden="true"><use href="#i-bed"></use></svg>{{ home.bedrooms }}</li>
+                <li><svg class="icon" aria-hidden="true"><use href="#i-bath"></use></svg>{{ home.bathrooms }}</li>
+              </ul>
+            {% else %}
+              <h2>{{ home.title }}</h2>
+              <p class="small muted">No longer available: it was rented or is being re-checked.</p>
+            {% endif %}
+          </div>
+          {% include "partials/save_button.html" with is_saved=True next=request.path %}
+        </li>
+      {% endwith %}{% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty">
+      <p>Nothing saved yet. Tap the <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg> on a home to keep it here.</p>
+      <a class="button" href="{% url 'listings:list' %}">Browse homes</a>
+    </div>
+  {% endif %}
+{% endblock %}

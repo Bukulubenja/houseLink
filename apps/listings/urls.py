@@ -6,5 +6,7 @@ app_name = "listings"
 
 urlpatterns = [
     path("", views.property_list, name="list"),
+    path("saved/", views.saved_list, name="saved"),
     path("<uuid:pk>/", views.property_detail, name="detail"),
+    path("<uuid:pk>/save/", views.toggle_saved, name="toggle_saved"),
 ]

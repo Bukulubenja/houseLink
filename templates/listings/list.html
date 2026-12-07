@@ -1,40 +1,55 @@
 {% extends "base.html" %}
-{% load humanize %}
 {% block title %}Available homes{% endblock %}
 {% block content %}
-  <h1>Available homes</h1>
+  <h1 class="page-title">Available homes</h1>
   <p class="muted">Every home here was inspected by our team; each listing shows when.</p>
 
-  <form method="get" class="filters card">
-    {% for field in form %}
-      <div><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
-    {% endfor %}
-    <div><button class="button" type="submit">Search</button></div>
+  <form method="get" class="filter-panel" role="search">
+    <div class="filter-row">
+      <div>
+        <label for="{{ form.area.id_for_label }}">Area</label>{{ form.area }}
+      </div>
+      <div>
+        <label for="{{ form.min_rent.id_for_label }}">{{ form.min_rent.label }}</label>{{ form.min_rent }}
+        {% for error in form.min_rent.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+      <div>
+        <label for="{{ form.max_rent.id_for_label }}">{{ form.max_rent.label }}</label>{{ form.max_rent }}
+        {% for error in form.max_rent.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+    </div>
+    <fieldset class="chips">
+      <legend>Type</legend>
+      {% for radio in form.kind %}
+        <label class="chip">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <fieldset class="chips">
+      <legend>Bedrooms</legend>
+      {% for radio in form.bedrooms %}
+        <label class="chip">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <div class="filter-actions">
+      <button class="button" type="submit">Show homes</button>
+      <a href="{% url 'listings:list' %}">Reset</a>
+    </div>
   </form>
 
   {% if page.object_list %}
-    <ul class="grid">
-      {% for home in page.object_list %}
-        <li class="card listing-card">
-          <a href="{% url 'listings:detail' home.pk %}">
-            {% with photo=home.photos.all|first %}
-              {% if photo %}<img src="{{ photo.image.url }}" alt="{{ home.title }}" loading="lazy">{% endif %}
-            {% endwith %}
-            <h2>{{ home.title }}</h2>
-          </a>
-          <p><strong>UGX {{ home.rent_ugx|intcomma }}</strong> / month</p>
-          <p class="small muted">{{ home.get_kind_display }} · {{ home.bedrooms }} bed · {{ home.area }}</p>
-          <p class="small"><span class="badge badge-ok">Checked {{ home.last_verified_at|date:"j M" }}</span></p>
-        </li>
-      {% endfor %}
+    <p class="small muted">{{ page.paginator.count }} home{{ page.paginator.count|pluralize }}</p>
+    <ul class="home-grid">
+      {% for home in page.object_list %}{% include "partials/home_card.html" with next=request.get_full_path %}{% endfor %}
     </ul>
     {% if page.has_other_pages %}
-      <p>{% if page.has_previous %}<a href="?{{ query }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
-        Page {{ page.number }} of {{ page.paginator.num_pages }}
-        {% if page.has_next %}<a href="?{{ query }}&page={{ page.next_page_number }}">Next</a>{% endif %}</p>
+      <nav class="pager" aria-label="Pages">
+        {% if page.has_previous %}<a href="?{{ query }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?{{ query }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+      </nav>
     {% endif %}
   {% else %}
-    <p class="muted">No verified homes match that search right now. Try widening it, or check back
+    <p class="empty">No verified homes match that search right now. Try widening it, or check back
       soon. We add homes only after inspecting them.</p>
   {% endif %}
 {% endblock %}

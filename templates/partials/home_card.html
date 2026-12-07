@@ -1,0 +1,24 @@
+{% load humanize %}
+{# A listing card. Needs: home, saved_ids, next. #}
+<li class="home-card">
+  <div class="home-card__media">
+    {% with photo=home.photos.all|first %}
+      {% if photo %}<img src="{{ photo.image.url }}" alt="{{ photo.caption|default:home.title }}" loading="lazy">
+      {% else %}<div class="photo-placeholder" aria-hidden="true"><svg class="icon"><use href="#i-home"></use></svg></div>{% endif %}
+    {% endwith %}
+    <span class="tag">For rent</span>
+    {% if home.pk in saved_ids %}{% include "partials/save_button.html" with is_saved=True %}
+    {% else %}{% include "partials/save_button.html" with is_saved=False %}{% endif %}
+  </div>
+  <div class="home-card__body">
+    <h3><a class="stretched" href="{% url 'listings:detail' home.pk %}">{{ home.title }}</a></h3>
+    <p class="loc"><svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>{{ home.area }}</p>
+    <p class="price">UGX {{ home.rent_ugx|intcomma }}<span> / month</span></p>
+    <ul class="facts">
+      <li><svg class="icon" aria-hidden="true"><use href="#i-bed"></use></svg>{{ home.bedrooms }} bed</li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-bath"></use></svg>{{ home.bathrooms }} bath</li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg>{{ home.get_kind_display }}</li>
+    </ul>
+    <p class="checked"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>Checked {{ home.last_verified_at|date:"j M" }}</p>
+  </div>
+</li>

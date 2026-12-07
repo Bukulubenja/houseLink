@@ -2,26 +2,46 @@
 {% load humanize %}
 {% block title %}{{ property.title }}{% endblock %}
 {% block content %}
-  <article>
-    <h1>{{ property.title }}</h1>
-    <p class="muted">{{ property.location_hint }} · {{ property.area }}</p>
-    <p><strong>UGX {{ property.rent_ugx|intcomma }}</strong> / month ·
-      {{ property.get_kind_display }} · {{ property.bedrooms }} bed · {{ property.bathrooms }} bath
-      {% if property.furnished %}· Furnished{% endif %}</p>
-
-    {% if property.photos.all %}
-      <div class="doc-grid">
-        {% for photo in property.photos.all %}
-          <figure><img src="{{ photo.image.url }}" alt="{{ photo.caption|default:property.title }}" loading="lazy">
-            {% if photo.caption %}<figcaption>{{ photo.caption }}</figcaption>{% endif %}</figure>
-        {% endfor %}
+  <article class="detail">
+    {% with photos=property.photos.all %}
+      <div class="gallery{% if not photos %} gallery--empty{% endif %}">
+        {% if photos %}
+          {% for photo in photos %}
+            <figure class="{% if forloop.first %}gallery__main{% else %}gallery__thumb{% endif %}">
+              <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:property.title }}"
+                   {% if not forloop.first %}loading="lazy"{% endif %}>
+              {% if forloop.first and photos|length > 1 %}<span class="count">{{ photos|length }} photos</span>{% endif %}
+            </figure>
+          {% endfor %}
+        {% else %}
+          <div class="photo-placeholder" aria-hidden="true"><svg class="icon"><use href="#i-home"></use></svg></div>
+        {% endif %}
+        {% include "partials/save_button.html" with home=property next=request.path %}
       </div>
+    {% endwith %}
+
+    <div class="detail__head">
+      <span class="tag tag--inline">For rent</span>
+      <h1>{{ property.title }}</h1>
+      <p class="loc"><svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>{{ property.location_hint }} · {{ property.area }}</p>
+      <p class="price price--lg">UGX {{ property.rent_ugx|intcomma }}<span> / month</span></p>
+      <ul class="facts facts--lg">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-bed"></use></svg>{{ property.bedrooms }} bed</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-bath"></use></svg>{{ property.bathrooms }} bath</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg>{{ property.get_kind_display }}</li>
+        {% if property.furnished %}<li><svg class="icon" aria-hidden="true"><use href="#i-sofa"></use></svg>Furnished</li>{% endif %}
+      </ul>
+    </div>
+
+    {% if property.description %}
+      <section>
+        <h2>About this home</h2>
+        <p>{{ property.description|linebreaksbr }}</p>
+      </section>
     {% endif %}
 
-    {% if property.description %}<p>{{ property.description|linebreaksbr }}</p>{% endif %}
-
-    <section class="card">
-      <h2>What we checked</h2>
+    <section class="card checked-card">
+      <h2><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>What we checked</h2>
       <p class="small muted">Inspected by the Crib Link team on
         {{ property.last_verified_at|date:"j M Y" }}. Next recheck by
         {{ property.recheck_due_at|date:"j M Y" }}.</p>
@@ -36,7 +56,11 @@
       <h2>View this home</h2>
       <p>Request a time. We confirm it with the property and a broker before you pay anything.
         A broker meets you there and guides the viewing.</p>
-      <a class="button" href="{% url 'bookings:request' property.pk %}">Request a viewing</a>
     </section>
+
+    <div class="cta-bar">
+      <div class="cta-bar__price"><strong>UGX {{ property.rent_ugx|intcomma }}</strong><span>/ month</span></div>
+      <a class="button button-gold" href="{% url 'bookings:request' property.pk %}">Request a viewing</a>
+    </div>
   </article>
 {% endblock %}

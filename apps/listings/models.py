@@ -205,3 +205,21 @@ class Verification(PublicModel):
     @builtins.property
     def checked_items(self) -> list[str]:
         return [label for key, label in CHECKLIST.items() if self.checklist.get(key)]
+
+
+class SavedProperty(PublicModel):
+    """A customer's shortlist. Saving needs no staff action and reveals nothing private."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_properties"
+    )
+    property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="saved_by")
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "property"], name="unique_saved_property")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} saved {self.property}"

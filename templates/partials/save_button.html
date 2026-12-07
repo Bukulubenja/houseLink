@@ -1,0 +1,12 @@
+{# Heart toggle. Needs: home, is_saved, next. Anonymous visitors are sent to sign in. #}
+{% if user.is_authenticated %}
+  <form method="post" action="{% url 'listings:toggle_saved' home.pk %}" class="save-form">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="save-btn{% if is_saved %} is-saved{% endif %}" type="submit" aria-pressed="{% if is_saved %}true{% else %}false{% endif %}"
+            aria-label="{% if is_saved %}Remove {{ home.title }} from saved homes{% else %}Save {{ home.title }}{% endif %}">
+      <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg></button>
+  </form>
+{% else %}
+  <a class="save-btn" href="{% url 'accounts:login' %}?next={{ next|urlencode }}" aria-label="Sign in to save {{ home.title }}">
+    <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg></a>
+{% endif %}
