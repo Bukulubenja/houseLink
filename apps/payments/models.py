@@ -48,6 +48,14 @@ class Payment(PublicModel):
         related_name="+",
         help_text="Finance staff who recorded a manual payment",
     )
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="Finance staff who settled an amount mismatch",
+    )
     reconciled_at = models.DateTimeField(null=True, blank=True)
     reconciled_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
@@ -106,6 +114,11 @@ class WebhookEvent(models.Model):
     event_id = models.CharField(max_length=128)
     body_sha256 = models.CharField(max_length=64)
     outcome = models.CharField(max_length=32)
+    # Kept so finance can chase money reported against a reference we don't know.
+    reference = models.CharField(max_length=64, blank=True)
+    succeeded = models.BooleanField(null=True)
+    amount_ugx = models.PositiveIntegerField(null=True, blank=True)
+    provider_txn_id = models.CharField(max_length=64, blank=True)
     received_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -9,6 +9,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.bookings.models import Appointment
 from apps.chat.models import Conversation
+from apps.core import ratelimit
 from apps.core.net import get_client_ip
 from apps.core.phone import mask_phone
 from apps.listings.models import SavedProperty
@@ -58,6 +59,12 @@ def code_step(request: HttpRequest) -> HttpResponse:
     form = CodeForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         try:
+            if not ratelimit.allow(
+                f"otp-check-ip:{get_client_ip(request)}",
+                settings.OTP_CHECKS_PER_IP_PER_HOUR,
+                60 * 60,
+            ):
+                raise services.SignInError(services.TOO_MANY_CHECKS_MESSAGE)
             user = services.complete_login(phone, form.cleaned_data["code"])
         except services.SignInError as exc:
             form.add_error("code", str(exc))

@@ -62,7 +62,8 @@ def post(*, user: User, conversation: Conversation, body: str) -> Message:
     if from_staff and not is_support(user):
         raise ChatError("You can't reply to this conversation.")
     body = _clean(body)
-    _throttle(user)
+    if not from_staff:  # support staff answer many customers; only customers are throttled
+        _throttle(user)
     now = timezone.now()
     with transaction.atomic():
         message = Message.objects.create(

@@ -38,6 +38,15 @@
         {{ payout_form.payout_ref }} <button class="link-button" type="submit">Mark paid</button></form></li>
   {% empty %}<li class="muted">None.</li>{% endfor %}</ul>
 
+  <h2>Money received for an unknown reference ({{ unmatched|length }})</h2>
+  <p class="small muted">The provider reported a successful payment we can't match to a booking.
+    Find the payer on the provider statement and record or refund it.</p>
+  <ul class="queue">{% for e in unmatched %}
+    <li class="card queue-item"><strong>{{ e.reference|default:"(no reference)" }}</strong> · {{ e.provider }}
+      · UGX {{ e.amount_ugx|default_if_none:"?"|intcomma }} · txn {{ e.provider_txn_id|default:"?" }}
+      <span class="small muted">{{ e.received_at|date:"j M Y, H:i" }}</span></li>
+  {% empty %}<li class="muted">None.</li>{% endfor %}</ul>
+
   <h2>Payments to reconcile ({{ unreconciled|length }})</h2>
   <ul class="queue">{% for p in unreconciled %}
     <li class="card queue-item"><strong>{{ p.reference }}</strong> {{ p.appointment.reference }} · UGX {{ p.amount_ugx|intcomma }} · txn {{ p.provider_txn_id }}

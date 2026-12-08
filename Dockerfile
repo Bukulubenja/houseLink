@@ -17,10 +17,11 @@ COPY --chown=app:app . .
 
 # collectstatic needs production settings to import; these throwaway values exist only
 # for this build step and never reach the running container.
-RUN DJANGO_SECRET_KEY=build-only-not-a-secret-0123456789abcdef \
+RUN DJANGO_SECRET_KEY=build-only-not-a-secret-0123456789abcdefghijklmnopqrstuvwxyz \
     PII_HASH_KEY=build-only-not-a-pii-key-abcdefghijklmnop \
     DATABASE_URL=postgres://build:build@localhost:5432/build \
     CELERY_BROKER_URL=redis://localhost:6379/0 \
+    CACHE_URL=rediscache://localhost:6379/1 \
     S3_ACCESS_KEY_ID=build S3_SECRET_ACCESS_KEY=build \
     S3_PUBLIC_BUCKET=build S3_PRIVATE_BUCKET=build \
     PAYMENT_MERCHANT_NUMBER=0700000000 \

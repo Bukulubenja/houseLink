@@ -20,10 +20,12 @@ from apps.accounts.models import User
 from apps.audit.services import record
 from apps.bookings import services as bookings
 from apps.bookings.models import Appointment
+from apps.core import ratelimit
 from apps.core.crypto import sha256_hex
 from apps.core.phone import mask_phone, normalize_phone
 from apps.core.roles import Role, require_role
 from apps.core.tasks import send_sms_task
+from apps.listings.models import Property
 
 from .models import Payment, Refund, WebhookEvent
 from .providers import Checkout, ProviderEvent, WebhookError, get_provider
@@ -51,6 +53,8 @@ def start_checkout(*, customer: User, appointment: Appointment, payer_phone: str
         raise PermissionDenied("Not your appointment.")
     if appointment.status != AStatus.AWAITING_PAYMENT:
         raise PaymentError("This viewing isn't waiting for payment.")
+    if not Property.objects.get(pk=appointment.property_id).is_bookable:  # fresh, not cached
+        raise PaymentError("This home is no longer available, so there's nothing to pay.")
     if not provider.has_checkout:
         return Checkout(None, provider.instructions(appointment.reference))
     if getattr(provider, "prompts_payer", False):
@@ -84,6 +88,16 @@ def _prompt_payer(
     except ValidationError as exc:
         raise PaymentError(exc.messages[0]) from exc
     cooldown = timezone.now() - timedelta(seconds=settings.YO_PROMPT_COOLDOWN_SECONDS)
+    day = 24 * 60 * 60
+    if not (
+        ratelimit.allow(
+            f"pay-prompt-appt:{appointment.pk}", settings.YO_PROMPTS_PER_APPOINTMENT_PER_DAY, day
+        )
+        and ratelimit.allow(f"pay-prompt-num:{e164}", settings.YO_PROMPTS_PER_NUMBER_PER_DAY, day)
+    ):
+        raise PaymentError(
+            "Too many payment prompts today. Please try tomorrow or contact support."
+        )
     with transaction.atomic():
         locked = _lock_appointment(appointment.pk)
         if locked.status != AStatus.AWAITING_PAYMENT:
@@ -208,6 +222,10 @@ def handle_webhook(*, body: bytes, meta: dict) -> str:
                     event_id=event.event_id,
                     body_sha256=sha256_hex(body),
                     outcome="received",
+                    reference=event.reference[:64],
+                    succeeded=event.succeeded,
+                    amount_ugx=event.amount_ugx,
+                    provider_txn_id=(event.provider_txn_id or "")[:64],
                 )
         except IntegrityError:
             return "duplicate"
@@ -358,7 +376,8 @@ def resolve_mismatch(*, actor: User, payment: Payment, accept: bool, note: str) 
         if payment.recorded_by_id == actor.pk:
             raise PermissionDenied("Someone else must resolve a payment you recorded.")
         payment.status = PStatus.SUCCEEDED
-        payment.save(update_fields=["status", "updated_at"])
+        payment.resolved_by = actor
+        payment.save(update_fields=["status", "resolved_by", "updated_at"])
         record(
             actor=actor,
             action="payment.mismatch_accepted" if accept else "payment.mismatch_refunded",
@@ -377,7 +396,11 @@ def _create_refund(payment: Payment, *, actor: User | None, reason: str) -> Refu
         return None
     refund = Refund.objects.create(
         payment=payment,
-        amount_ugx=payment.amount_received_ugx or payment.amount_ugx,
+        amount_ugx=(
+            payment.amount_received_ugx
+            if payment.amount_received_ugx is not None
+            else payment.amount_ugx
+        ),
         reason=reason,
         requested_by=actor,
     )
@@ -444,8 +467,10 @@ def reconcile(*, actor: User, payment: Payment, statement_ref: str) -> Payment:
             raise PaymentError("Only successful payments are reconciled.")
         if payment.reconciled_at is not None:
             raise PaymentError("Already reconciled.")
-        if payment.recorded_by_id == actor.pk:
-            raise PermissionDenied("Someone else must reconcile a payment you recorded.")
+        if actor.pk in (payment.recorded_by_id, payment.resolved_by_id):
+            raise PermissionDenied(
+                "Someone else must reconcile a payment you recorded or resolved."
+            )
         payment.reconciled_at = timezone.now()
         payment.reconciled_by = actor
         payment.statement_ref = statement_ref.strip()

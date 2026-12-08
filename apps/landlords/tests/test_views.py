@@ -184,5 +184,5 @@ def test_duplicate_nin_via_form_is_refused_and_evidence_is_kept(client, upload, 
     response = client.post(VERIFY, _form_data(upload))
 
     assert response.status_code == 200
-    assert b"already linked to another" in response.content
+    assert b"accept this submission" in response.content
     assert AuditEvent.objects.filter(action="identity.duplicate_nin").count() == 1

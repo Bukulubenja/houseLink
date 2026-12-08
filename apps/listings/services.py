@@ -300,7 +300,16 @@ def change_availability(*, actor: User, prop: Property, action: str, reason: str
             target=prop,
             evidence={"previous_status": previous, "reason": reason},
         )
+        _close_viewings(prop, actor=actor, include_booked=True, note=reason)
     return prop
+
+
+def _close_viewings(prop: Property, *, actor: User | None, include_booked: bool, note: str) -> None:
+    from apps.bookings import services as bookings
+
+    bookings.close_for_unavailable_property(
+        prop_id=prop.pk, actor=actor, include_booked=include_booked, note=note
+    )
 
 
 def expire_overdue_listings() -> int:
@@ -316,6 +325,9 @@ def expire_overdue_listings() -> int:
             locked.status = Status.EXPIRED
             locked.save(update_fields=["status", "updated_at"])
             record(actor=None, action="property.expired", target=locked)
+            _close_viewings(
+                locked, actor=None, include_booked=False, note="Listing is due for re-inspection"
+            )
         expired += 1
     if expired:
         logger.info("Expired %s listings past their recheck date", expired)

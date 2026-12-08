@@ -18,6 +18,7 @@ from .models import OneTimeCode, User
 logger = logging.getLogger(__name__)
 
 ONE_HOUR = 60 * 60
+TOO_MANY_CHECKS_MESSAGE = "Too many attempts. Please try again tomorrow or contact support."
 INVALID_CODE_MESSAGE = "That code is wrong or has expired. Request a new one."
 
 
@@ -79,6 +80,11 @@ def issue_code(phone: str, purpose: str, client_ip: str = "") -> None:
 
 def check_code(phone: str, purpose: str, code: str) -> None:
     """Consume a matching code or raise SignInError. Wrong guesses are counted and persisted."""
+    if not ratelimit.allow(
+        f"otp-check:{phone}", settings.OTP_CHECKS_PER_PHONE_PER_DAY, 24 * 60 * 60
+    ):
+        logger.warning("Code checks for %s over the daily limit", mask_phone(phone))
+        raise SignInError(TOO_MANY_CHECKS_MESSAGE)
     with transaction.atomic():
         otp = (
             OneTimeCode.objects.select_for_update()

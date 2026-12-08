@@ -550,3 +550,30 @@ def test_missing_public_key_is_a_configuration_error(yo_settings):
     yo_settings.YO_PUBLIC_CERT_PATH = ""
     with pytest.raises(ImproperlyConfigured):
         yo.verify_signature("x", base64.b64encode(b"sig").decode())
+
+
+def _age(payment: Payment) -> None:
+    Payment.objects.filter(pk=payment.pk).update(created_at=timezone.now() - timedelta(minutes=5))
+
+
+def test_prompts_per_appointment_are_capped_per_day(
+    fake_yo, yo_settings, customer, awaiting_payment, settings
+):
+    settings.YO_PROMPTS_PER_APPOINTMENT_PER_DAY = 2
+    fake_yo.queue(PENDING_REPLY, {**PENDING_REPLY, "TransactionReference": "YO-TXN-0002"})
+    _age(start(customer, awaiting_payment))
+    _age(start(customer, awaiting_payment))
+    with pytest.raises(services.PaymentError, match="Too many payment prompts"):
+        start(customer, awaiting_payment)
+    assert len(fake_yo.calls) == 2  # the third never reached Yo!
+
+
+def test_prompts_to_one_number_are_capped_per_day(
+    fake_yo, yo_settings, customer, awaiting_payment, settings
+):
+    settings.YO_PROMPTS_PER_NUMBER_PER_DAY = 1
+    fake_yo.queue(PENDING_REPLY)
+    _age(start(customer, awaiting_payment, phone="0772999111"))
+    with pytest.raises(services.PaymentError, match="Too many payment prompts"):
+        start(customer, awaiting_payment, phone="+256772999111")  # same number, other format
+    assert len(fake_yo.calls) == 1

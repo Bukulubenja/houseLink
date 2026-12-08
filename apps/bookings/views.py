@@ -77,6 +77,7 @@ def detail(request: HttpRequest, pk: str) -> HttpResponse:
         "prompts_payer": getattr(provider, "prompts_payer", False),
         "latest_payment": latest_payment,
         "refund_on_cancel": services.refund_due_on_customer_cancel(appointment),
+        "refund_after_paying": services.refund_window_open(appointment),
         "cutoff_hours": settings.CANCELLATION_REFUND_CUTOFF_HOURS,
         "support_phone": settings.SUPPORT_PHONE,
         "feedback_form": None,
