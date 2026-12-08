@@ -20,7 +20,7 @@ from apps.core.storage import private_storage
 
 
 class PropertyContact(PublicModel):
-    """The owner, caretaker or agent who authorised Crib Link to advertise a property."""
+    """The owner, caretaker or agent who authorised House Link to advertise a property."""
 
     class Relationship(models.TextChoices):
         OWNER = "owner", "Owner"

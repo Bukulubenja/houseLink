@@ -4,7 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c4a37">
-  <title>{% block title %}Crib Link{% endblock %} · Crib Link</title>
+  <title>{% block title %}House Link{% endblock %} · House Link</title>
+  <meta name="description" content="{% block description %}Inspected rental homes in Ntinda and nearby Kampala areas. Book a guided viewing with a House Link broker and pay safely by mobile money.{% endblock %}">
+  {% block robots %}{% endblock %}
+  <link rel="canonical" href="{% block canonical %}{{ canonical_url }}{% endblock %}">
+  <meta property="og:site_name" content="House Link">
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}{% block og_title_inner %}House Link · Rental homes in Kampala{% endblock %}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Inspected rental homes in Ntinda and nearby. Book a guided viewing and pay safely by mobile money.{% endblock %}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{% block og_image %}{{ site_url }}{% static 'img/og-image.png' %}{% endblock %}">
+  <meta property="og:locale" content="en_UG">
+  <meta name="twitter:card" content="summary_large_image">
+  {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification }}">{% endif %}
+  {% if bing_site_verification %}<meta name="msvalidate.01" content="{{ bing_site_verification }}">{% endif %}
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="icon" href="{% static 'img/favicon-32.png' %}" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+  {% block structured_data %}{% endblock %}
   {% block head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
@@ -12,7 +29,7 @@
   {% include "partials/icons.html" %}
   <header class="topbar">
     <a class="brand" href="{% url 'core:home' %}">
-      <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg> Crib Link</a>
+      <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg> House Link</a>
     <nav class="nav" aria-label="Main">
       <a href="{% url 'listings:list' %}">Homes</a>
       <a href="{% url 'listings:map' %}">Map</a>
@@ -35,6 +52,15 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="site-footer">
+    <nav aria-label="Policies">
+      <a href="{% url 'core:terms' %}">Terms</a>
+      <a href="{% url 'core:privacy' %}">Privacy</a>
+      <a href="{% url 'core:refunds' %}">Refunds</a>
+    </nav>
+    <p>House Link is a programme of Urban Refugee Youth Network (URYN) Limited, Kampala.</p>
+  </footer>
 
   {% with path=request.path %}
   <nav class="tabbar" aria-label="Quick">

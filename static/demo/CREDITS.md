@@ -1,6 +1,6 @@
 # Sample listing photos
 
-Used by `manage.py seed_demo` for sample listings. They are stock photos, **not** Crib Link
+Used by `manage.py seed_demo` for sample listings. They are stock photos, **not** House Link
 homes. Sample listings are labelled on every page, can never be booked or saved, and only
 appear when `SHOW_SAMPLE_LISTINGS` is on.
 

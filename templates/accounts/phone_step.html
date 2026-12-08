@@ -11,6 +11,8 @@
       {{ form.phone }}
       {% for error in form.phone.errors %}<p class="error">{{ error }}</p>{% endfor %}
       <button class="button" type="submit">Send code</button>
+      <p class="small muted">By continuing you agree to our <a href="{% url 'core:terms' %}">terms</a>
+        and <a href="{% url 'core:privacy' %}">privacy notice</a>.</p>
     </form>
   </section>
 {% endblock %}

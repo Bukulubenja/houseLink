@@ -28,7 +28,7 @@ class FeedbackForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 3}), required=False, max_length=1000
     )
     may_publish = forms.BooleanField(
-        required=False, label="Crib Link may share this feedback (without my phone number)."
+        required=False, label="House Link may share this feedback (without my phone number)."
     )
 
 

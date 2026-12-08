@@ -67,7 +67,7 @@ def issue_code(phone: str, purpose: str, client_ip: str = "") -> None:
             code_hash=_hash_code(phone, purpose, code),
             expires_at=now + timedelta(seconds=settings.OTP_TTL_SECONDS),
         )
-        body = f"Your Crib Link code is {code}. It expires in 5 minutes. Never share it."
+        body = f"Your House Link code is {code}. It expires in 5 minutes. Never share it."
         # argsrepr keeps the code out of worker logs and monitoring tools (Flower).
         transaction.on_commit(
             lambda: send_sms_task.apply_async(
@@ -117,7 +117,7 @@ def complete_login(phone: str, code: str) -> User:
 
     user = User.objects.filter(phone=phone).first() or User.objects.create_user(phone)
     if not user.is_active:
-        raise SignInError("This account is suspended. Contact Crib Link support.")
+        raise SignInError("This account is suspended. Contact House Link support.")
     if user.is_staff:
         # Staff powers (ID review, bans) must not be one SIM swap away.
         raise SignInError("Staff accounts sign in with their password at the admin login.")

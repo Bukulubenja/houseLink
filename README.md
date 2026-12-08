@@ -1,8 +1,8 @@
-# Crib Link
+# House Link
 
 **Find a home. View it with confidence.** A managed rental-viewing service in Kampala (pilot:
-Ntinda). Crib Link staff inspect and publish rental homes; customers request a viewing, pay a
-viewing fee once the time is confirmed, and a Crib Link broker goes to the viewing with them.
+Ntinda). House Link staff inspect and publish rental homes; customers request a viewing, pay a
+viewing fee once the time is confirmed, and a House Link broker goes to the viewing with them.
 
 - How it works and why: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Business source: `Crib_Link_Complete_Business_Marketing_and_Lean_Operations_Plan.pdf` (13 Nov 2026)

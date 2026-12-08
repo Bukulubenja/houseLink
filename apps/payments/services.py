@@ -449,7 +449,7 @@ def mark_refund_paid(*, actor: User, refund: Refund, payout_ref: str) -> Refund:
             actor=actor, action="refund.paid", target=refund, evidence={"payout_ref": payout_ref}
         )
         body = (
-            f"Crib Link: UGX {refund.amount_ugx:,} for {appointment.reference} has been "
+            f"House Link: UGX {refund.amount_ugx:,} for {appointment.reference} has been "
             f"refunded (ref {refund.payout_ref})."
         )
         phone = appointment.customer.phone

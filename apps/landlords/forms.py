@@ -26,7 +26,7 @@ class IdentityForm(forms.Form):
         widget=forms.FileInput({**PHOTO_ATTRS, "capture": "user"}),
     )
     consent = forms.BooleanField(
-        label="I agree that Crib Link may store these documents to verify my identity."
+        label="I agree that House Link may store these documents to verify my identity."
     )
 
     def clean_legal_name(self) -> str:

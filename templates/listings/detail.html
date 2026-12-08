@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% load humanize static %}
-{% block title %}{{ property.title }}{% endblock %}
+{% block title %}{{ property.title }} · {{ property.get_kind_display }} for rent in {{ property.area }}{% endblock %}
+{% block description %}{{ property.get_kind_display }} for rent in {{ property.area }}, Kampala: {{ property.bedrooms }} bedroom{{ property.bedrooms|pluralize }}, UGX {{ property.rent_ugx|intcomma }} a month. Inspected by House Link; book a guided viewing.{% endblock %}
+{% block og_title %}{{ property.title }} · UGX {{ property.rent_ugx|intcomma }}/month in {{ property.area }}{% endblock %}
+{% block og_description %}{{ property.get_kind_display }}, {{ property.bedrooms }} bedroom{{ property.bedrooms|pluralize }}, inspected by House Link. Book a guided viewing.{% endblock %}
+{% block og_image %}{% with photo=property.photos.all.0 %}{% if photo %}{% if photo.url|slice:":4" == "http" %}{{ photo.url }}{% else %}{{ site_url }}{{ photo.url }}{% endif %}{% else %}{{ site_url }}{% static 'img/og-image.png' %}{% endif %}{% endwith %}{% endblock %}
+{% block robots %}{% if property.is_sample %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 {% block head %}
   {% if property.approx_latitude is not None %}
     <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
@@ -78,7 +83,7 @@
     {% if property.is_sample %}
       <section class="sample-notice" role="note">
         <h2>This is a sample listing</h2>
-        <p>It shows how homes look on Crib Link. It is not a real home, it has not been
+        <p>It shows how homes look on House Link. It is not a real home, it has not been
           inspected, and it can't be booked. Real, inspected homes are added as our team
           checks them.</p>
         <a class="button" href="{% url 'listings:list' %}">See available homes</a>
@@ -86,7 +91,7 @@
     {% else %}
     <section class="card checked-card">
         <h2><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>What we checked</h2>
-        <p class="small muted">Inspected by the Crib Link team on
+        <p class="small muted">Inspected by the House Link team on
           {{ property.last_verified_at|date:"j M Y" }}. Next recheck by
           {{ property.recheck_due_at|date:"j M Y" }}.</p>
         {% if verification %}

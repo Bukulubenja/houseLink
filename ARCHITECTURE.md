@@ -1,16 +1,16 @@
-# Crib Link: System Architecture
+# House Link: System Architecture
 
 **Source of requirements:** `Crib_Link_Complete_Business_Marketing_and_Lean_Operations_Plan.pdf`
 (13 Nov 2026). It replaces `Crib_Link_Product_and_Launch_Plan.pdf` (Oct 2026) and
 `rental_platform_strategy.pdf` (Aug 2026) wherever they disagree. The main changes:
 
-- Crib Link is a **managed viewing service**, not a classifieds site. Staff source and verify
+- House Link is a **managed viewing service**, not a classifieds site. Staff source and verify
   listings; landlords don't self-list (owner/partner submissions may come later).
 - Customers pay a **viewing fee** (about US$12, working assumption). v1 now moves money.
-- A Crib Link **broker** goes to every viewing with the customer and files a report.
+- A House Link **broker** goes to every viewing with the customer and files a report.
 - No contact reveal, no tenant–landlord messaging: the platform coordinates the viewing.
 
-> Core promise: *Crib Link doesn't just help people find houses. It takes responsibility for
+> Core promise: *House Link doesn't just help people find houses. It takes responsibility for
 > helping them view verified houses.*
 
 ## 1. The service, end to end
@@ -186,7 +186,7 @@ finalise"):**
 
 | Setting | Default | Plan question |
 |---|---|---|
-| `VIEWING_FEE_UGX` | 44,000 (≈ US$12), **per appointment, one property** | Fee unit |
+| `VIEWING_FEE_UGX` | 57,000 (≈ US$15), **per appointment, one property** | Fee unit |
 | Payment order | after confirmation | Payment timing |
 | `PAYMENT_WINDOW_HOURS` / `PAYMENT_CLOSE_BEFORE_START_HOURS` | 12 / 2 | Payment timing |
 | `CANCELLATION_REFUND_CUTOFF_HOURS` | 3: a customer who cancels earlier gets a full refund, later gets none; staff-side cancellations (property gone, broker no-show) are always refunded | Cancellation policy |
