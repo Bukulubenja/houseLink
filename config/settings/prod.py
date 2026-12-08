@@ -36,6 +36,9 @@ CSRF_COOKIE_SECURE = True
 # --- Celery / SMS -----------------------------------------------------------
 CELERY_BROKER_URL = env("CELERY_BROKER_URL")
 SMS_BACKEND = env("SMS_BACKEND", default="apps.core.sms.AfricasTalkingBackend")
+# Production sends real SMS unless sandbox is asked for explicitly: the sandbox never
+# reaches real phones, so defaulting to it silently breaks customer sign-in.
+AFRICASTALKING_SANDBOX = env.bool("AFRICASTALKING_SANDBOX", default=False)
 if SMS_BACKEND in {"apps.core.sms.ConsoleBackend", "apps.core.sms.LocmemBackend"}:
     raise ImproperlyConfigured("Console/locmem SMS backends would log sign-in codes in production.")
 
