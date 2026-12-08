@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Refund policy{% endblock %}
+{% block content %}
+<article class="policy">
+  <h1>Refund policy</h1>
+  <p class="muted small">Last updated {{ updated }}</p>
+  <p>This covers the viewing fee (UGX {{ viewing_fee|intcomma }} per viewing). Until a viewing is
+    confirmed and paid, cancelling costs nothing.</p>
+
+  <h2>You get a full refund when</h2>
+  <ul>
+    <li>You cancel a paid viewing <strong>at least {{ refund_cutoff_hours }} hours before</strong>
+      it starts.</li>
+    <li>We moved your paid viewing to a new time. You can then cancel for a full refund at any
+      time before it starts.</li>
+    <li>We cancel the viewing, for example because the home is no longer available, access
+      couldn't be arranged, or no broker could attend.</li>
+    <li>Your payment arrived after the slot had been released, or you paid twice for the same
+      viewing.</li>
+  </ul>
+
+  <h2>No refund when</h2>
+  <ul>
+    <li>You cancel less than {{ refund_cutoff_hours }} hours before the viewing starts.</li>
+    <li>You don't come to the viewing.</li>
+    <li>The viewing happened and you decide not to rent the home.</li>
+  </ul>
+  <p>If the viewing is less than {{ refund_cutoff_hours }} hours away when you pay, cancelling
+    afterwards isn't refunded. The payment page tells you when this applies.</p>
+
+  <h2>If you paid the wrong amount</h2>
+  <p>Our finance team reviews it. We either accept it as the fee or refund what you sent.</p>
+
+  <h2>How refunds are paid</h2>
+  <p>Refunds go back by mobile money, normally to the number that paid. Our finance team sends
+    each payout and we text you the payout reference when it's sent.</p>
+
+  <h2>Contact</h2>
+  {% include "core/_policy_contact.html" %}
+</article>
+{% endblock %}

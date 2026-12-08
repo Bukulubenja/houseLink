@@ -43,3 +43,34 @@ def healthz(request: HttpRequest) -> JsonResponse:
         logger.exception("Health check: database unavailable")
         return JsonResponse({"status": "unavailable"}, status=503)
     return JsonResponse({"status": "ok"})
+
+
+def _policy_context() -> dict[str, object]:
+    """The numbers the policies quote come from settings, so the pages can't drift from
+    what the site actually does."""
+    return {
+        "viewing_fee": settings.VIEWING_FEE_UGX,
+        "refund_cutoff_hours": settings.CANCELLATION_REFUND_CUTOFF_HOURS,
+        "payment_window_hours": settings.PAYMENT_WINDOW_HOURS,
+        "payment_close_hours": settings.PAYMENT_CLOSE_BEFORE_START_HOURS,
+        "max_open": settings.MAX_OPEN_REQUESTS_PER_CUSTOMER,
+        "selfie_days": settings.IDENTITY_SELFIE_RETENTION_DAYS,
+        "recheck_days": settings.LISTING_RECHECK_DAYS,
+        "support_phone": settings.SUPPORT_PHONE,
+        "updated": "8 December 2026",
+    }
+
+
+@require_GET
+def terms(request: HttpRequest) -> HttpResponse:
+    return render(request, "core/terms.html", _policy_context())
+
+
+@require_GET
+def privacy(request: HttpRequest) -> HttpResponse:
+    return render(request, "core/privacy.html", _policy_context())
+
+
+@require_GET
+def refunds(request: HttpRequest) -> HttpResponse:
+    return render(request, "core/refunds.html", _policy_context())

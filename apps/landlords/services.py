@@ -34,13 +34,13 @@ logger = logging.getLogger(__name__)
 Status = IdentitySubmission.Status
 Reason = IdentitySubmission.Reason
 
-GENERIC_REFUSAL = "We can't accept this application. Please contact Crib Link support."
+GENERIC_REFUSAL = "We can't accept this application. Please contact House Link support."
 DECISION_SMS = {
-    Status.APPROVED: "Crib Link: your ID is verified. Our property team will contact you to "
+    Status.APPROVED: "House Link: your ID is verified. Our property team will contact you to "
     "inspect and list your home.",
-    Status.NEEDS_INFO: "Crib Link: we need more information to verify your ID: {reason}. "
-    "Open Crib Link to update your application.",
-    Status.REJECTED: "Crib Link: we could not verify your ID. "
+    Status.NEEDS_INFO: "House Link: we need more information to verify your ID: {reason}. "
+    "Open House Link to update your application.",
+    Status.REJECTED: "House Link: we could not verify your ID. "
     "Contact support if you think this is a mistake.",
 }
 

@@ -117,7 +117,7 @@ def request_viewing(
         )
         _sms(
             customer.phone,
-            f"Crib Link: viewing request {appointment.reference} received. We'll confirm the "
+            f"House Link: viewing request {appointment.reference} received. We'll confirm the "
             "time with the property and a broker, then send payment details. Nothing to pay yet.",
         )
     return appointment
@@ -262,7 +262,7 @@ def confirm(
         )
         _sms(
             appointment.customer.phone,
-            f"Crib Link: {appointment.reference} is available on {_fmt(scheduled_start)}. "
+            f"House Link: {appointment.reference} is available on {_fmt(scheduled_start)}. "
             f"To secure it, pay UGX {appointment.fee_ugx:,} by {_fmt(appointment.payment_due_at)}. "
             f"{payment_instructions(appointment)}",
         )
@@ -286,7 +286,7 @@ def decline(*, actor: User, appointment: Appointment, reason: str, note: str = "
         )
         _sms(
             appointment.customer.phone,
-            f"Crib Link: sorry, we couldn't arrange {appointment.reference} "
+            f"House Link: sorry, we couldn't arrange {appointment.reference} "
             f"({Reason(reason).label.lower()}). You have not been charged.",
         )
     return appointment
@@ -367,11 +367,11 @@ def reschedule(
         )
         _sms(
             appointment.customer.phone,
-            f"Crib Link: {appointment.reference} is now on {_fmt(scheduled_start)}.{refund_note}",
+            f"House Link: {appointment.reference} is now on {_fmt(scheduled_start)}.{refund_note}",
         )
         if appointment.status == Status.BOOKED:
             if old_broker and old_broker.pk != broker.pk:
-                _sms(old_broker.user.phone, f"Crib Link: {appointment.reference} was reassigned.")
+                _sms(old_broker.user.phone, f"House Link: {appointment.reference} was reassigned.")
             _sms(broker.user.phone, _broker_assignment_text(appointment))
     return appointment
 
@@ -405,12 +405,12 @@ def reassign_broker(*, actor: User, appointment: Appointment, broker: BrokerProf
             _sms(broker.user.phone, _broker_assignment_text(appointment))
             _sms(
                 appointment.customer.phone,
-                f"Crib Link: {appointment.reference} is unchanged at "
+                f"House Link: {appointment.reference} is unchanged at "
                 f"{_fmt(appointment.scheduled_start)}; your broker is now "
                 f"{broker_name(appointment)}.",
             )
             if old_broker is not None:
-                _sms(old_broker.user.phone, f"Crib Link: {appointment.reference} was reassigned.")
+                _sms(old_broker.user.phone, f"House Link: {appointment.reference} was reassigned.")
     return appointment
 
 
@@ -456,7 +456,7 @@ def mark_paid(*, appointment: Appointment) -> bool:
     record(actor=None, action="appointment.booked", target=appointment)
     _sms(
         appointment.customer.phone,
-        f"Crib Link: payment received, {appointment.reference} is booked for "
+        f"House Link: payment received, {appointment.reference} is booked for "
         f"{_fmt(appointment.scheduled_start)}. Your broker is {broker_name(appointment)}; "
         "they will meet you there.",
     )
@@ -466,12 +466,12 @@ def mark_paid(*, appointment: Appointment) -> bool:
 
 def broker_name(appointment: Appointment) -> str:
     """Never fall back to the broker's phone number (User.__str__ would)."""
-    return appointment.broker.user.full_name or "a Crib Link broker"
+    return appointment.broker.user.full_name or "a House Link broker"
 
 
 def _broker_assignment_text(appointment: Appointment) -> str:
     return (
-        f"Crib Link: you're assigned {appointment.reference} at "
+        f"House Link: you're assigned {appointment.reference} at "
         f"{_fmt(appointment.scheduled_start)}, {appointment.property.area}. "
         "Open the broker page for the customer and directions."
     )
@@ -558,7 +558,7 @@ def submit_report(
         if customer_attended:
             _sms(
                 appointment.customer.phone,
-                f"Crib Link: thanks for viewing with us ({appointment.reference}). Tell us how "
+                f"House Link: thanks for viewing with us ({appointment.reference}). Tell us how "
                 "it went, or reply to ask for similar homes.",
             )
     return report
@@ -580,9 +580,9 @@ def _close(
 
 def _notify_cancelled(appointment: Appointment, *, refund: bool, notify_broker: bool) -> None:
     money = " Your fee will be refunded." if refund else ""
-    _sms(appointment.customer.phone, f"Crib Link: {appointment.reference} is cancelled.{money}")
+    _sms(appointment.customer.phone, f"House Link: {appointment.reference} is cancelled.{money}")
     if notify_broker and appointment.broker is not None:
-        _sms(appointment.broker.user.phone, f"Crib Link: {appointment.reference} is cancelled.")
+        _sms(appointment.broker.user.phone, f"House Link: {appointment.reference} is cancelled.")
 
 
 def _payment_in_flight(appointment: Appointment) -> bool:
@@ -618,7 +618,7 @@ def lapse_unpaid_appointments() -> int:
             record(actor=None, action="appointment.lapsed", target=appointment)
             _sms(
                 appointment.customer.phone,
-                f"Crib Link: {appointment.reference} was released because it wasn't paid in "
+                f"House Link: {appointment.reference} was released because it wasn't paid in "
                 "time. You can request a new viewing any time.",
             )
         lapsed += 1
@@ -644,11 +644,11 @@ def send_reminders() -> int:
             when = _fmt(appointment.scheduled_start)
             _sms(
                 appointment.customer.phone,
-                f"Crib Link reminder: {appointment.reference} at {when}.",
+                f"House Link reminder: {appointment.reference} at {when}.",
             )
             _sms(
                 appointment.broker.user.phone,
-                f"Crib Link reminder: {appointment.reference} at {when}.",
+                f"House Link reminder: {appointment.reference} at {when}.",
             )
         sent += 1
     return sent

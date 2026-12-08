@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c4a37">
-  <title>{% block title %}Crib Link{% endblock %} · Crib Link</title>
+  <title>{% block title %}House Link{% endblock %} · House Link</title>
   {% block head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
@@ -12,7 +12,7 @@
   {% include "partials/icons.html" %}
   <header class="topbar">
     <a class="brand" href="{% url 'core:home' %}">
-      <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg> Crib Link</a>
+      <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg> House Link</a>
     <nav class="nav" aria-label="Main">
       <a href="{% url 'listings:list' %}">Homes</a>
       <a href="{% url 'listings:map' %}">Map</a>
@@ -35,6 +35,15 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="site-footer">
+    <nav aria-label="Policies">
+      <a href="{% url 'core:terms' %}">Terms</a>
+      <a href="{% url 'core:privacy' %}">Privacy</a>
+      <a href="{% url 'core:refunds' %}">Refunds</a>
+    </nav>
+    <p>House Link is a programme of Urban Refugee Youth Network (URYN) Limited, Kampala.</p>
+  </footer>
 
   {% with path=request.path %}
   <nav class="tabbar" aria-label="Quick">

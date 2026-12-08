@@ -77,7 +77,7 @@ class SignedWebhookProvider:
         return secret
 
     def instructions(self, reference: str) -> str:
-        return "Open your viewing on Crib Link to pay."
+        return "Open your viewing on House Link to pay."
 
     def checkout(self, payment: object) -> Checkout:  # pragma: no cover - provider-specific
         raise NotImplementedError

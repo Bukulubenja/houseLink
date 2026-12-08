@@ -385,7 +385,7 @@ def test_customer_sms_never_shows_broker_phone(
     )
     booked_text = [m.body for m in sms_outbox if m.to == customer.phone][-1]
     assert nameless.user.phone not in booked_text
-    assert "a Crib Link broker" in booked_text
+    assert "a House Link broker" in booked_text
 
 
 # --- Broker suspension -------------------------------------------------------------

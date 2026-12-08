@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Terms of service{% endblock %}
+{% block content %}
+<article class="policy">
+  <h1>Terms of service</h1>
+  <p class="muted small">Last updated {{ updated }}</p>
+
+  <h2>Who we are</h2>
+  <p>House Link is a programme of Urban Refugee Youth Network (URYN) Limited, Kampala, Uganda
+    ("we", "us"). We list rental homes our team has inspected and arrange guided viewings.
+    We are not the landlord of any home listed, and we are not a party to any rental
+    agreement you make with a landlord.</p>
+
+  <h2>Your account</h2>
+  <ul>
+    <li>You sign in with a Ugandan mobile number and a one-time code we text you.</li>
+    <li>Keep your phone secure; anyone with your phone can sign in to your account.</li>
+    <li>Give true information. We may suspend accounts used for fraud, harassment or abuse of
+      the service, including sending payment prompts to people who didn't ask for them.</li>
+  </ul>
+
+  <h2>Listings</h2>
+  <p>Before a home is listed, our team checks the details shown on the listing, such as the
+    rent, the location and the owner's permission, and shows the date it was checked. Listings
+    must be re-checked every {{ recheck_days }} days or they come off the site. A check is our
+    team's view on that date, not a legal guarantee. Always confirm the terms with the landlord
+    before you pay rent or sign anything.</p>
+  <p>Homes marked "Sample listing" are examples with stock photos. They are not real homes and
+    can't be booked.</p>
+  <p>We show the area of a home, not its exact location. The exact location and the way in are
+    shared by your broker once your viewing is booked.</p>
+
+  <h2>Viewings</h2>
+  <ol>
+    <li><strong>Request.</strong> You ask for a viewing time. Nothing to pay yet. You can have
+      up to {{ max_open }} open viewings at a time.</li>
+    <li><strong>Confirmation.</strong> We arrange access and a broker, then text you the
+      confirmed time and the viewing fee.</li>
+    <li><strong>Payment.</strong> The viewing fee is <strong>UGX {{ viewing_fee|intcomma }}</strong>
+      per viewing, paid by mobile money. Pay within {{ payment_window_hours }} hours of confirmation
+      (or by {{ payment_close_hours }} hours before the viewing, if sooner), or the slot is
+      released. Your viewing is booked only when the payment provider confirms your payment.</li>
+    <li><strong>The viewing.</strong> A House Link broker meets you at the home and guides the
+      viewing. Please arrive on time; if you don't come, the fee isn't refunded.</li>
+  </ol>
+  <p>The fee pays for arranging and guiding the viewing. It is not rent, a deposit or a
+    reservation of the home, and it doesn't guarantee that the landlord will rent to you.</p>
+
+  <h2>Cancellations and refunds</h2>
+  <p>See our <a href="{% url 'core:refunds' %}">refund policy</a>.</p>
+
+  <h2>Messages</h2>
+  <p>Chat is with the House Link support team. Don't send passwords, mobile-money PINs or ID
+    numbers in chat; we will never ask for your PIN.</p>
+
+  <h2>Landlords and property owners</h2>
+  <p>Owners who list with us confirm they have the right to rent the home, and verify their
+    identity with a national ID. Confirmed identity fraud leads to a permanent ban; any
+    listings are taken down and affected customers are refunded.</p>
+
+  <h2>Our responsibility</h2>
+  <p>We take reasonable care in checking homes and running viewings. To the extent the law
+    allows, we are not responsible for a landlord's actions, for rental agreements between you
+    and a landlord, or for losses beyond the viewing fee you paid us. Nothing in these terms
+    limits rights you have under Ugandan law.</p>
+
+  <h2>Changes</h2>
+  <p>We may update these terms. The date at the top shows the latest version. Bookings already
+    paid keep the terms that applied when you paid.</p>
+
+  <h2>Contact</h2>
+  {% include "core/_policy_contact.html" %}
+  <p class="small muted">These terms are governed by the laws of Uganda.</p>
+</article>
+{% endblock %}

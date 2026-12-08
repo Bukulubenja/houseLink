@@ -5,7 +5,7 @@
     <div class="hero-panel__inner">
       <p class="eyebrow">{% if user.is_authenticated and user.get_short_name %}Hello, {{ user.get_short_name }} 👋{% else %}<svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>{{ service_areas|join:" · " }}{% endif %}</p>
       <h1>Find your next home.<br>View it with confidence.</h1>
-      <p class="lede">Rentals our team has inspected, organised viewings, and a Crib Link
+      <p class="lede">Rentals our team has inspected, organised viewings, and a House Link
         broker to meet you there.</p>
       <form class="searchbar" method="get" action="{% url 'listings:list' %}" role="search">
         <label class="visually-hidden" for="hero-area">Area</label>

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Privacy notice{% endblock %}
+{% block content %}
+<article class="policy">
+  <h1>Privacy notice</h1>
+  <p class="muted small">Last updated {{ updated }}</p>
+  <p>Urban Refugee Youth Network (URYN) Limited runs House Link and is responsible for your
+    personal data under Uganda's Data Protection and Privacy Act, 2019.</p>
+
+  <h2>What we collect, and why</h2>
+  <ul>
+    <li><strong>Your phone number</strong>, to sign you in with a one-time code and to text you
+      about your viewings. <strong>Your name</strong>, if you give it, so your broker knows who
+      to meet.</li>
+    <li><strong>Viewing requests and bookings</strong>: the home, times, status and the broker's
+      report, to run the viewing and handle refunds.</li>
+    <li><strong>Payments</strong>: amount, the mobile-money number that paid and the payment
+      provider's transaction reference, to confirm payment, refund and keep accounts.</li>
+    <li><strong>Messages</strong> you send our support team, and <strong>saved homes</strong>.</li>
+    <li><strong>Technical data</strong>: your IP address is used to limit abuse (for example too
+      many sign-in codes) and appears in our server logs for a short time; we don't use it to
+      track you.</li>
+    <li><strong>Property owners</strong>: legal name, national ID number, photos of the ID and a
+      selfie, to confirm identity and prevent fraud. We store the ID number only in a scrambled
+      (hashed) form plus its last 4 characters.</li>
+  </ul>
+
+  <h2>Who can see it</h2>
+  <ul>
+    <li>Your broker sees your name, phone number and the viewing details, only for viewings
+      they are assigned to.</li>
+    <li>Our staff see what their role needs (bookings, finance, listings). Every staff action on
+      bookings, payments and identity documents is recorded in an audit log, and staff sign in
+      with a second step.</li>
+    <li>Identity documents are kept in private storage. Only the super admin can open them, and
+      every view is logged.</li>
+    <li>Owners and landlords don't get your phone number from us.</li>
+  </ul>
+
+  <h2>Services we use</h2>
+  <ul>
+    <li>Yo! Uganda (mobile-money payments) and an SMS provider (codes and notifications) receive
+      your phone number and the message or payment details needed.</li>
+    <li>Railway hosts the site and database; files are kept with a cloud storage provider.</li>
+    <li>Maps load from OpenStreetMap, which sees your IP address when the map displays.</li>
+  </ul>
+  <p>Some of these providers store data outside Uganda. We use them only for running House Link,
+    and we don't sell your data or use it for advertising.</p>
+
+  <h2>How long we keep it</h2>
+  <ul>
+    <li>Owner selfies are deleted {{ selfie_days }} days after identity is approved.</li>
+    <li>Payment and booking records are kept as long as accounting and tax law requires.</li>
+    <li>Other account data is kept while your account is open. Ask us to close it and we delete
+      what we aren't required to keep.</li>
+  </ul>
+
+  <h2>Cookies</h2>
+  <p>We use only the cookies the site needs: one to keep you signed in and one to protect forms
+    from forgery. No advertising or analytics cookies.</p>
+
+  <h2>Your rights</h2>
+  <p>You can ask to see the personal data we hold about you, correct it, or have it deleted
+    where we aren't required to keep it, and you can object to how we use it. If you aren't
+    satisfied with our answer, you can complain to the Personal Data Protection Office of
+    Uganda.</p>
+
+  <h2>Contact</h2>
+  {% include "core/_policy_contact.html" %}
+</article>
+{% endblock %}

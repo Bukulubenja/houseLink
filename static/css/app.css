@@ -1,4 +1,4 @@
-/* Crib Link styles. Mobile first. System fonts only (nothing to download on mobile data):
+/* House Link styles. Mobile first. System fonts only (nothing to download on mobile data):
    the system serif carries the one big line, the system sans everything else. */
 :root {
   --green-900: #0a3d2e;
@@ -465,3 +465,10 @@ ul[id^="id_"] label { font-weight: 400; margin: 0; display: inline-flex; gap: 6p
 .qr { text-align: center; margin: 1rem 0; }
 .qr img { background: #fff; padding: 8px; border-radius: 8px; }
 .secret { font-size: 1rem; letter-spacing: .05em; word-break: break-all; }
+
+/* Footer and policy pages */
+.site-footer { text-align: center; font-size: .85rem; color: #5b6b63; padding: 1.5rem 1rem 6rem; }
+.site-footer nav { display: flex; gap: 1.25rem; justify-content: center; margin-bottom: .4rem; }
+.policy { max-width: 46rem; margin: 0 auto; line-height: 1.6; }
+.policy h2 { margin-top: 1.6rem; font-size: 1.15rem; }
+.policy li { margin-bottom: .35rem; }

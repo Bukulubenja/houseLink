@@ -40,7 +40,7 @@
       <p class="small muted">We mark it paid only after the payment provider confirms your payment.</p>
     {% elif appointment.status == "booked" %}
       <p>Booked for <strong>{{ appointment.scheduled_start|date:"D j M, H:i" }}</strong>.</p>
-      <p>Your broker: <strong>{{ appointment.broker.user.full_name|default:"a Crib Link broker" }}</strong>. They'll meet you at the
+      <p>Your broker: <strong>{{ appointment.broker.user.full_name|default:"a House Link broker" }}</strong>. They'll meet you at the
         property; we'll text you a reminder beforehand.</p>
     {% elif appointment.status == "completed" %}
       <p>Viewed on {{ appointment.scheduled_start|date:"j M Y" }}. Thanks for viewing with us.</p>
@@ -55,6 +55,7 @@
           {% if appointment.status == "booked" %}
             {% if refund_on_cancel %}Cancelling now gets you a full refund.{% else %}It's less than
               {{ cutoff_hours }} hours to the viewing, so cancelling now isn't refunded.{% endif %}
+            <a href="{% url 'core:refunds' %}">Refund policy</a>
           {% else %}You haven't paid, so cancelling costs nothing.{% endif %}
         </p>
         <button class="link-button" type="submit">Cancel this viewing</button>
