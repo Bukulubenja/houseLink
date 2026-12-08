@@ -1,5 +1,36 @@
 {% extends "base.html" %}
-{% block title %}Find a home. View it with confidence.{% endblock %}
+{% load static %}
+{% block title %}Rental homes in Ntinda & Kampala, inspected{% endblock %}
+{% block structured_data %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "{{ site_url }}/#org",
+        "name": "House Link",
+        "url": "{{ site_url }}/",
+        "logo": "{{ site_url }}{% static 'img/apple-touch-icon.png' %}",
+        "parentOrganization": {"@type": "Organization", "name": "Urban Refugee Youth Network (URYN) Limited"},
+        "areaServed": [{% for area in service_areas %}{"@type": "Place", "name": "{{ area|escapejs }}, Kampala"}{% if not forloop.last %}, {% endif %}{% endfor %}]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "{{ site_url }}/#website",
+        "name": "House Link",
+        "url": "{{ site_url }}/",
+        "publisher": {"@id": "{{ site_url }}/#org"},
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "{{ site_url }}{% url 'listings:list' %}?area={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      }
+    ]
+  }
+  </script>
+{% endblock %}
 {% block content %}
   <section class="hero-panel hero-panel--centered">
     <div class="hero-panel__inner">

@@ -4,6 +4,18 @@ from django.http import HttpRequest
 from apps.core.roles import roles_of
 
 
+def seo(request: HttpRequest) -> dict[str, str]:
+    """Absolute base URL for canonical links and social previews, plus verification codes."""
+    host = settings.CANONICAL_HOST
+    base = f"https://{host}" if host else request.build_absolute_uri("/").rstrip("/")
+    return {
+        "site_url": base,
+        "canonical_url": f"{base}{request.path}",
+        "google_site_verification": settings.GOOGLE_SITE_VERIFICATION,
+        "bing_site_verification": settings.BING_SITE_VERIFICATION,
+    }
+
+
 def navigation(request: HttpRequest) -> dict[str, bool]:
     samples = {"show_samples": settings.SHOW_SAMPLE_LISTINGS}
     user = getattr(request, "user", None)

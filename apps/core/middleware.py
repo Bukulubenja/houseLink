@@ -93,6 +93,22 @@ class StaffTwoStepMiddleware:
         return not request.path.startswith(allowed)
 
 
+class NoIndexPrivateMiddleware:
+    """Tell search engines not to index signed-in, staff and payment pages, even if they
+    find a link to one. The admin is covered too, without naming its path anywhere."""
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        from apps.core.seo import PRIVATE_PREFIXES
+
+        response = self.get_response(request)
+        if request.path.startswith((*PRIVATE_PREFIXES, f"/{settings.ADMIN_URL}")):
+            response["X-Robots-Tag"] = "noindex, nofollow"
+        return response
+
+
 class CanonicalHostMiddleware:
     """Send visitors on any other allowed address (www, the platform's own address) to
     CANONICAL_HOST, keeping the path. Provider webhooks and the health check are served
