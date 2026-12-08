@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static humanize %}
 {% block title %}Houses & rentals for rent in Kampala, Uganda{% endblock %}
 {% block structured_data %}
   <script type="application/ld+json">
@@ -41,11 +41,21 @@
       <p class="lede">Rentals our team has inspected, organised viewings, and a House Link
         broker to meet you there.</p>
       <form class="searchbar" method="get" action="{% url 'listings:list' %}" role="search">
-        <label class="visually-hidden" for="hero-area">Area</label>
         <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <label class="visually-hidden" for="hero-area">Area</label>
         <select id="hero-area" name="area">
           <option value="">Any area</option>
           {% for area in service_areas %}<option value="{{ area }}">{{ area }}</option>{% endfor %}
+        </select>
+        <label class="visually-hidden" for="hero-kind">Type of home</label>
+        <select id="hero-kind" name="kind">
+          <option value="">Any type</option>
+          {% for value, label in kinds %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+        <label class="visually-hidden" for="hero-budget">Maximum monthly rent</label>
+        <select id="hero-budget" name="max_rent">
+          <option value="">Any budget</option>
+          {% for amount in budgets %}<option value="{{ amount }}">Up to UGX {{ amount|intcomma }}</option>{% endfor %}
         </select>
         <button class="button button-gold" type="submit">Search homes</button>
       </form>
@@ -54,12 +64,12 @@
         <li><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg><strong>Guided</strong><span>A broker meets you</span></li>
         <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><strong>Safe</strong><span>Pay only when confirmed</span></li>
       </ul>
-      {% if not user.is_authenticated %}<a class="landing__start" href="#browse">Get started <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>{% endif %}
     </div>
   </section>
 
-  <a class="promo" href="#how" id="browse">
-    <span><strong>Guided viewings</strong><br>A broker meets you at the home · UGX {{ viewing_fee|floatformat:"0g" }} per viewing</span>
+  <a class="promo" href="#fee" id="browse">
+    <span><strong>One fee, no wasted trips</strong><br>UGX {{ viewing_fee|intcomma }} per guided
+      viewing, paid only after we confirm your time. Full refund if we cancel.</span>
     <span class="promo__go" aria-hidden="true"><svg class="icon"><use href="#i-arrow"></use></svg></span>
   </a>
 
@@ -79,8 +89,7 @@
   <section>
     <div class="section-head">
       <h2>Recently checked homes</h2>
-      <span class="section-links"><a href="{% url 'listings:map' %}"><svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg> Map</a>
-        <a href="{% url 'listings:list' %}">View all <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a></span>
+      <a href="{% url 'listings:list' %}">View all <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
     </div>
     {% if featured %}
       <ul class="home-grid">
@@ -105,6 +114,18 @@
       <li><strong>A broker meets you there</strong> and guides the viewing. Afterwards we follow
         up and can suggest similar verified homes.</li>
     </ol>
+    <div class="fee-box" id="fee">
+      <h3>What the UGX {{ viewing_fee|intcomma }} viewing fee covers</h3>
+      <ul>
+        <li>We confirm with the owner that the home is still available before you travel.</li>
+        <li>Access is arranged for your time, so you aren't left waiting at a locked gate.</li>
+        <li>A House Link broker meets you on site and guides the viewing.</li>
+        <li>You pay by MTN or Airtel mobile money, only after we text you the confirmed time.</li>
+      </ul>
+      <p>If we cancel, for example because the home was taken, you get a full refund. You can also
+        cancel for a full refund up to {{ refund_cutoff_hours }} hours before the viewing.
+        <a href="{% url 'core:refunds' %}">Refund policy</a></p>
+    </div>
     <p class="small muted">Verification means our team checked the details listed on the date
       shown. It isn't a legal guarantee. If anything is wrong, tell us and we'll act on it.</p>
   </section>
@@ -124,9 +145,18 @@
   </section>
 
   <section class="card owner-cta">
-    <h2>Own a rental in Ntinda?</h2>
-    <p class="muted">Our property team visits, checks it and lists it for you. You can start by
-      verifying your identity.</p>
+    <h2>Own a rental in {{ service_areas|join:", " }}?</h2>
+    <p class="muted">Tired of calls from people who never show up? With House Link:</p>
+    <ul class="owner-points">
+      <li><strong>Only serious renters visit.</strong> Every viewer has booked a confirmed time and
+        paid for it first.</li>
+      <li><strong>No more endless phone calls.</strong> Renters ask us their questions; your number
+        stays private.</li>
+      <li><strong>Your listing looks credible.</strong> Our team inspects the home and shows what
+        was checked, so renters trust it.</li>
+      <li><strong>A broker shows the home</strong> for you, at times you agree to.</li>
+    </ul>
+    <p class="muted">Start by verifying your identity; our property team then visits.</p>
     {% if user.is_authenticated %}
       <a href="{% url 'landlords:verify' %}">Verify your identity</a>
     {% else %}

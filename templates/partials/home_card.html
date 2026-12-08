@@ -21,6 +21,6 @@
       <li><svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg>{{ home.get_kind_display }}</li>
     </ul>
     {% if home.is_sample %}<p class="checked checked--sample">Example only · not a real home</p>
-    {% else %}<p class="checked"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>Checked {{ home.last_verified_at|date:"j M" }}</p>{% endif %}
+    {% else %}<p class="checked"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>Inspected {{ home.last_verified_at|date:"j M" }} · owner &amp; rent confirmed</p>{% endif %}
   </div>
 </li>
