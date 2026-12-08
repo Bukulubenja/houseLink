@@ -1,7 +1,7 @@
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F403
-from .base import CACHES, DATABASES, PII_HASH_KEY, SECRET_KEY, env
+from .base import CACHES, DATABASES, PII_HASH_KEY, SECRET_KEY, SECURE_CSP, env
 
 if len(SECRET_KEY) < 50:
     raise ImproperlyConfigured("DJANGO_SECRET_KEY must be a random value of 50+ characters.")
@@ -60,24 +60,37 @@ if PAYMENT_PROVIDER == "yo":
     if any("sandbox" in url for url in env.list("YO_API_URLS", default=["sandbox"])):
         raise ImproperlyConfigured("Set YO_API_URLS to the Yo! production servers.")
 
-# --- Object storage: public bucket for listing photos, private for ID docs ---
+# --- Object storage: one bucket for listing photos, a private one for ID docs ---
+# Each bucket may have its own keys (Railway buckets do); the private bucket falls back to
+# the shared ones. Buckets that can't serve public files (Railway) set
+# S3_PUBLIC_SIGNED_URLS=true, so photo links are signed and expire.
+_endpoint = env("S3_ENDPOINT_URL", default=None)
+_public_signed = env.bool("S3_PUBLIC_SIGNED_URLS", default=False)
 _s3_common = {
-    "endpoint_url": env("S3_ENDPOINT_URL", default=None),
-    "access_key": env("S3_ACCESS_KEY_ID"),
-    "secret_key": env("S3_SECRET_ACCESS_KEY"),
+    "endpoint_url": _endpoint,
     "region_name": env("S3_REGION", default="auto"),
     "file_overwrite": False,
 }
 STORAGES = {
     "default": {
         "BACKEND": "storages.backends.s3.S3Storage",
-        "OPTIONS": {**_s3_common, "bucket_name": env("S3_PUBLIC_BUCKET")},
+        "OPTIONS": {
+            **_s3_common,
+            "bucket_name": env("S3_PUBLIC_BUCKET"),
+            "access_key": env("S3_ACCESS_KEY_ID"),
+            "secret_key": env("S3_SECRET_ACCESS_KEY"),
+            "querystring_auth": _public_signed,
+            "querystring_expire": env.int("S3_PUBLIC_URL_SECONDS", default=12 * 3600),
+        },
     },
     "private": {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
             **_s3_common,
+            "endpoint_url": env("S3_PRIVATE_ENDPOINT_URL", default=_endpoint),
             "bucket_name": env("S3_PRIVATE_BUCKET"),
+            "access_key": env("S3_PRIVATE_ACCESS_KEY_ID", default=env("S3_ACCESS_KEY_ID")),
+            "secret_key": env("S3_PRIVATE_SECRET_ACCESS_KEY", default=env("S3_SECRET_ACCESS_KEY")),
             "default_acl": "private",
             "querystring_auth": True,
             "querystring_expire": 300,  # signed links live 5 minutes
@@ -85,6 +98,16 @@ STORAGES = {
     },
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
+
+# Photos are served from the bucket's own address, so the CSP must allow it.
+if _endpoint:
+    from urllib.parse import urlsplit
+
+    _host = urlsplit(_endpoint).netloc
+    SECURE_CSP = {
+        **SECURE_CSP,
+        "img-src": [*SECURE_CSP["img-src"], f"https://{_host}", f"https://*.{_host}"],
+    }
 
 LOGGING = {
     "version": 1,
