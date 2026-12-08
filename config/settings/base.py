@@ -172,6 +172,10 @@ CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_TIME_LIMIT = 60
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULE = {
+    "backup-database": {
+        "task": "apps.core.tasks.backup_database",
+        "schedule": crontab(hour=2, minute=30),
+    },
     "purge-expired-selfies": {
         "task": "apps.landlords.tasks.purge_expired_selfies",
         "schedule": crontab(hour=3, minute=0),
@@ -197,16 +201,24 @@ CELERY_BEAT_SCHEDULE = {
 # --- Managed viewing service (business plan, 13 Nov 2026) ------------------
 # Every value below is a working assumption from the plan, not a final decision.
 # Pilot service area: Ntinda and a tight ring of neighbours. Exact boundary still open.
-# Showcase listings with stock photos (manage.py seed_demo). Never bookable; labelled on
-# every page. Turn off once real listings are live.
 # --- Search engines ------------------------------------------------------------------
 # The code Google Search Console gives for the "HTML tag" check (content="..." only).
 GOOGLE_SITE_VERIFICATION = env("GOOGLE_SITE_VERIFICATION", default="")
 BING_SITE_VERIFICATION = env("BING_SITE_VERIFICATION", default="")
 
+# --- Backups (private S3-compatible bucket; see apps/core/backups.py) --------
+BACKUP_S3_BUCKET = env("BACKUP_S3_BUCKET", default="")
+BACKUP_S3_ENDPOINT = env("BACKUP_S3_ENDPOINT", default="")
+BACKUP_S3_REGION = env("BACKUP_S3_REGION", default="")
+BACKUP_S3_ACCESS_KEY_ID = env("BACKUP_S3_ACCESS_KEY_ID", default="")
+BACKUP_S3_SECRET_ACCESS_KEY = env("BACKUP_S3_SECRET_ACCESS_KEY", default="")
+BACKUP_RETENTION_DAYS = env.int("BACKUP_RETENTION_DAYS", default=30)
+
+# Showcase listings with stock photos (manage.py seed_demo). Never bookable; labelled on
+# every page. Turn off once real listings are live.
 SHOW_SAMPLE_LISTINGS = env.bool("SHOW_SAMPLE_LISTINGS", default=False)
 SERVICE_AREAS = env.list("SERVICE_AREAS", default=["Ntinda", "Kiwatule", "Kigoowa", "Naguru"])
-# Charged per appointment; one property per appointment at launch. About US$12.
+# Charged per appointment; one property per appointment at launch. About US$15.
 VIEWING_FEE_UGX = env.int("VIEWING_FEE_UGX", default=57_000)
 LISTING_RECHECK_DAYS = 14  # a published listing expires unless re-verified within this time
 LISTING_PHOTO_MAX_BYTES = 8 * 1024 * 1024
