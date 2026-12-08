@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Rental homes in Ntinda & Kampala, inspected{% endblock %}
+{% block title %}Houses & rentals for rent in Kampala, Uganda{% endblock %}
 {% block structured_data %}
   <script type="application/ld+json">
   {
@@ -12,8 +12,10 @@
         "name": "House Link",
         "url": "{{ site_url }}/",
         "logo": "{{ site_url }}{% static 'img/apple-touch-icon.png' %}",
+        "description": "House Link lists inspected houses and rentals in Kampala, Uganda, and arranges guided viewings.",
+        "slogan": "Find a home. View it with confidence.",
         "parentOrganization": {"@type": "Organization", "name": "Urban Refugee Youth Network (URYN) Limited"},
-        "areaServed": [{% for area in service_areas %}{"@type": "Place", "name": "{{ area|escapejs }}, Kampala"}{% if not forloop.last %}, {% endif %}{% endfor %}]
+        "areaServed": [{"@type": "Country", "name": "Uganda"}, {"@type": "City", "name": "Kampala"}, {% for area in service_areas %}{"@type": "Place", "name": "{{ area|escapejs }}, Kampala"}{% if not forloop.last %}, {% endif %}{% endfor %}]
       },
       {
         "@type": "WebSite",
@@ -105,6 +107,20 @@
     </ol>
     <p class="small muted">Verification means our team checked the details listed on the date
       shown. It isn't a legal guarantee. If anything is wrong, tell us and we'll act on it.</p>
+  </section>
+
+  <section class="seo-intro" aria-labelledby="about-rentals">
+    <h2 id="about-rentals">Houses and rentals in Kampala, Uganda</h2>
+    <p>House Link helps you find a house to rent in Uganda without the usual run-around. We start
+      in Ntinda and nearby Kampala neighbourhoods ({{ service_areas|join:", " }}), with houses,
+      apartments, double rooms, single rooms and bedsitters for rent. Our team inspects every rental
+      before it's listed, and a House Link broker meets you at the house for the viewing.</p>
+    <p class="seo-links">
+      {% for value, label in kinds %}<a href="{% url 'listings:list' %}?kind={{ value }}">{{ label }}s for rent in Kampala</a>{% if not forloop.last %} · {% endif %}{% endfor %}
+    </p>
+    <p class="seo-links">
+      {% for area in service_areas %}<a href="{% url 'listings:list' %}?area={{ area|urlencode }}">Houses for rent in {{ area }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
+    </p>
   </section>
 
   <section class="card owner-cta">
