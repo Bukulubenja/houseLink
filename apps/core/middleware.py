@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, HttpResponsePermanentRedirect
 from django.urls import reverse
 
 from . import ratelimit
@@ -91,3 +91,24 @@ class StaffTwoStepMiddleware:
             *self.ALWAYS_ALLOWED,
         )
         return not request.path.startswith(allowed)
+
+
+class CanonicalHostMiddleware:
+    """Send visitors on any other allowed address (www, the platform's own address) to
+    CANONICAL_HOST, keeping the path. Provider webhooks and the health check are served
+    wherever they arrive: a redirect would make a payment notification fail."""
+
+    EXEMPT_PREFIXES = ("/payments/webhook/", "/healthz/")
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        canonical = settings.CANONICAL_HOST
+        if (
+            canonical
+            and request.get_host().lower() != canonical
+            and not request.path.startswith(self.EXEMPT_PREFIXES)
+        ):
+            return HttpResponsePermanentRedirect(f"https://{canonical}{request.get_full_path()}")
+        return self.get_response(request)

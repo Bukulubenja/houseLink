@@ -121,3 +121,38 @@ def test_customers_are_still_throttled(customer, monkeypatch):
     chat.post(user=customer, conversation=conversation, body="Two")
     with pytest.raises(chat.ChatError, match="a lot of messages"):
         chat.post(user=customer, conversation=conversation, body="Three")
+
+
+# --- One public address ---------------------------------------------------------------------
+
+CANONICAL = override_settings(
+    CANONICAL_HOST="houselink.online",
+    ALLOWED_HOSTS=["houselink.online", "www.houselink.online", "old.up.railway.app"],
+)
+
+
+@CANONICAL
+@pytest.mark.parametrize("host", ["www.houselink.online", "old.up.railway.app"])
+def test_other_addresses_redirect_to_the_canonical_one(client, host):
+    response = client.get("/homes/?area=Ntinda", HTTP_HOST=host)
+    assert response.status_code == 301
+    assert response["Location"] == "https://houselink.online/homes/?area=Ntinda"
+
+
+@CANONICAL
+def test_canonical_address_is_served(client):
+    assert client.get("/healthz/", HTTP_HOST="houselink.online").status_code == 200
+    assert client.get("/", HTTP_HOST="houselink.online").status_code == 200
+
+
+@CANONICAL
+def test_webhook_and_health_check_are_never_redirected(client):
+    assert client.get("/healthz/", HTTP_HOST="old.up.railway.app").status_code == 200
+    webhook = client.post(
+        "/payments/webhook/", data="x", content_type="text/plain", HTTP_HOST="old.up.railway.app"
+    )
+    assert webhook.status_code != 301
+
+
+def test_no_redirect_without_a_canonical_host(client):
+    assert client.get("/").status_code == 200
