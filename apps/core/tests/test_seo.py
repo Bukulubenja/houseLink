@@ -95,3 +95,20 @@ def test_search_console_verification_tag_when_configured(client):
 
 def test_no_verification_tag_by_default(client):
     assert b"google-site-verification" not in client.get("/").content
+
+
+def test_key_search_phrases_appear_on_the_home_page(client):
+    page = client.get("/").content.decode()
+    for phrase in (
+        "House Link",
+        "Houses and rentals in Kampala, Uganda",
+        "rentals in Uganda",
+        "Houses for rent in Ntinda",
+        "houses for rent in Kampala",
+    ):
+        assert phrase in page, phrase
+
+
+def test_listing_list_title_targets_rentals(client):
+    page = client.get(reverse("listings:list")).content.decode()
+    assert "<title>Houses & rentals for rent in Ntinda, Kampala · House Link</title>" in page

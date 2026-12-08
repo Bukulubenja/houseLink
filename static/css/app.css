@@ -472,3 +472,9 @@ ul[id^="id_"] label { font-weight: 400; margin: 0; display: inline-flex; gap: 6p
 .policy { max-width: 46rem; margin: 0 auto; line-height: 1.6; }
 .policy h2 { margin-top: 1.6rem; font-size: 1.15rem; }
 .policy li { margin-bottom: .35rem; }
+
+/* Plain-language intro with links by type and area (helps people and search engines) */
+.seo-intro { margin: 2rem 0; }
+.seo-intro p { color: var(--muted, #4b5563); max-width: 70ch; }
+.seo-links { display: flex; flex-wrap: wrap; gap: .25rem .5rem; font-size: .92rem; }
+.seo-links a { white-space: nowrap; }
