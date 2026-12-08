@@ -1,15 +1,20 @@
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F403
-from .base import DATABASES, PII_HASH_KEY, SECRET_KEY, env
+from .base import CACHES, DATABASES, PII_HASH_KEY, SECRET_KEY, env
 
-for name, value in {"DJANGO_SECRET_KEY": SECRET_KEY, "PII_HASH_KEY": PII_HASH_KEY}.items():
-    if len(value) < 32:
-        raise ImproperlyConfigured(f"{name} must be set to a random value of 32+ characters.")
+if len(SECRET_KEY) < 50:
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be a random value of 50+ characters.")
+if len(PII_HASH_KEY) < 32:
+    raise ImproperlyConfigured("PII_HASH_KEY must be set to a random value of 32+ characters.")
 if SECRET_KEY == PII_HASH_KEY:
     raise ImproperlyConfigured("PII_HASH_KEY must differ from DJANGO_SECRET_KEY.")
 if not DATABASES["default"]["ENGINE"].endswith("postgresql"):
     raise ImproperlyConfigured("Production requires PostgreSQL (DATABASE_URL=postgres://...).")
+
+if "redis" not in CACHES["default"]["BACKEND"].lower():
+    # Rate limits (sign-in codes, chat, payment prompts) must be shared by every worker.
+    raise ImproperlyConfigured("Production requires a shared Redis cache (CACHE_URL=redis://...).")
 
 DEBUG = False
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)

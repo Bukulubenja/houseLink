@@ -61,7 +61,7 @@ jobs:
         run: python manage.py check --deploy --fail-level WARNING
         env:
           DJANGO_SETTINGS_MODULE: config.settings.prod
-          DJANGO_SECRET_KEY: ci-only-${{ github.run_id }}-not-a-real-secret-key-0123456789
+          DJANGO_SECRET_KEY: ci-only-${{ github.run_id }}-not-a-real-secret-key-0123456789abcdefghij
           PII_HASH_KEY: ci-only-${{ github.run_id }}-not-a-real-pii-key-abcdefghijk
           DJANGO_ALLOWED_HOSTS: criblink.example
           CELERY_BROKER_URL: redis://localhost:6379/0
@@ -76,7 +76,7 @@ jobs:
         run: python manage.py collectstatic --noinput
         env:
           DJANGO_SETTINGS_MODULE: config.settings.prod
-          DJANGO_SECRET_KEY: ci-only-${{ github.run_id }}-not-a-real-secret-key-0123456789
+          DJANGO_SECRET_KEY: ci-only-${{ github.run_id }}-not-a-real-secret-key-0123456789abcdefghij
           PII_HASH_KEY: ci-only-${{ github.run_id }}-not-a-real-pii-key-abcdefghijk
           CELERY_BROKER_URL: redis://localhost:6379/0
           S3_ACCESS_KEY_ID: ci

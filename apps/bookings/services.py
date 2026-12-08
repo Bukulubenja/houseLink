@@ -74,12 +74,22 @@ def _check_start_window(start: datetime) -> None:
 # --- Customer ----------------------------------------------------------------
 
 
+def _open_for(customer: User):
+    """Open viewings that still hold one of the customer's slots. A booked viewing whose
+    time has passed is waiting for the broker's report and no longer blocks the customer."""
+    return Appointment.objects.filter(customer=customer, status__in=OPEN_STATUSES).exclude(
+        status=Status.BOOKED, scheduled_start__lte=timezone.now()
+    )
+
+
 def request_viewing(
     *, customer: User, prop: Property, preferred_start: datetime, note: str = ""
 ) -> Appointment:
     if not prop.is_bookable:
         raise BookingError("This home is no longer available for viewings.")
     _check_start_window(preferred_start)
+    if _open_for(customer).filter(property=prop).exists():
+        raise BookingError("You already have an open viewing for this home.")
     if not ratelimit.allow(
         f"viewing-request:{customer.pk}", settings.VIEWING_REQUESTS_PER_DAY, ONE_DAY
     ):
@@ -88,7 +98,7 @@ def request_viewing(
     with transaction.atomic():
         # Serialise one customer's requests so the open-request cap can't be raced.
         User.objects.select_for_update().get(pk=customer.pk)
-        open_requests = Appointment.objects.filter(customer=customer, status__in=OPEN_STATUSES)
+        open_requests = _open_for(customer)
         if open_requests.filter(property=prop).exists():
             raise BookingError("You already have an open viewing for this home.")
         if open_requests.count() >= settings.MAX_OPEN_REQUESTS_PER_CUSTOMER:
@@ -120,6 +130,14 @@ def refund_due_on_customer_cancel(appointment: Appointment) -> bool:
     return appointment.scheduled_start - timezone.now() >= cutoff
 
 
+def refund_window_open(appointment: Appointment) -> bool:
+    """Would a booking paid now still be refundable if cancelled straight away?"""
+    if appointment.scheduled_start is None:
+        return True
+    cutoff = timedelta(hours=settings.CANCELLATION_REFUND_CUTOFF_HOURS)
+    return appointment.scheduled_start - timezone.now() >= cutoff
+
+
 def cancel_by_customer(*, customer: User, appointment: Appointment) -> Appointment:
     from apps.payments import services as payments
 
@@ -127,7 +145,7 @@ def cancel_by_customer(*, customer: User, appointment: Appointment) -> Appointme
         appointment = _lock(appointment)
         if appointment.customer_id != customer.pk:
             raise PermissionDenied("Not your appointment.")
-        if not appointment.is_open:
+        if not appointment.is_open or appointment.has_started:
             raise BookingError("This viewing can no longer be cancelled.")
         refund = refund_due_on_customer_cancel(appointment)
         was_booked = appointment.status == Status.BOOKED
@@ -417,6 +435,8 @@ def mark_paid(*, appointment: Appointment) -> bool:
     appointment = _lock(appointment)
     if appointment.status != Status.AWAITING_PAYMENT:
         return False
+    if appointment.has_started or not Property.objects.get(pk=appointment.property_id).is_bookable:
+        return False
     appointment.status = Status.BOOKED
     appointment.paid_at = timezone.now()
     appointment.save(update_fields=["status", "paid_at", "updated_at"])
@@ -552,6 +572,23 @@ def _notify_cancelled(appointment: Appointment, *, refund: bool, notify_broker: 
         _sms(appointment.broker.user.phone, f"Crib Link: {appointment.reference} is cancelled.")
 
 
+def _payment_in_flight(appointment: Appointment) -> bool:
+    """A prompt sent in the last few minutes may still be approved: give it time, unless
+    the viewing itself is about to start."""
+    from apps.payments.models import Payment
+
+    now = timezone.now()
+    if appointment.scheduled_start is None or appointment.scheduled_start <= now:
+        return False
+    grace = timedelta(minutes=settings.PAYMENT_IN_FLIGHT_GRACE_MINUTES)
+    return Payment.objects.filter(
+        appointment=appointment,
+        status=Payment.Status.PENDING,
+        created_at__gte=now - grace,
+        created_at__lte=appointment.payment_due_at or now,
+    ).exists()
+
+
 def lapse_unpaid_appointments() -> int:
     lapsed = 0
     due = Appointment.objects.filter(
@@ -561,6 +598,8 @@ def lapse_unpaid_appointments() -> int:
         with transaction.atomic():
             appointment = _lock(candidate)
             if appointment.status != Status.AWAITING_PAYMENT:
+                continue
+            if _payment_in_flight(appointment):
                 continue
             _close(appointment, Status.LAPSED, "", "Payment window passed", None)
             record(actor=None, action="appointment.lapsed", target=appointment)
@@ -585,7 +624,7 @@ def send_reminders() -> int:
     for appointment in due:
         with transaction.atomic():
             updated = Appointment.objects.filter(
-                pk=appointment.pk, reminder_sent_at__isnull=True
+                pk=appointment.pk, status=Status.BOOKED, reminder_sent_at__isnull=True
             ).update(reminder_sent_at=now)
             if not updated:
                 continue
@@ -600,3 +639,41 @@ def send_reminders() -> int:
             )
         sent += 1
     return sent
+
+
+# --- Listing taken down (called by listings.services) -----------------------------
+
+
+def close_for_unavailable_property(
+    *, prop_id: object, actor: User | None, include_booked: bool, note: str
+) -> int:
+    """The home came off the site. Unpaid requests and slots close at once; paid bookings
+    close with a refund when `include_booked` (paused or rented), and stay when the
+    listing only expired (it was verified when they paid)."""
+    from apps.payments import services as payments
+
+    statuses = {Status.REQUESTED, Status.AWAITING_PAYMENT}
+    if include_booked:
+        statuses.add(Status.BOOKED)
+    closed = 0
+    for candidate in Appointment.objects.filter(property_id=prop_id, status__in=statuses):
+        with transaction.atomic():
+            appointment = _lock(candidate)
+            if appointment.status not in statuses or appointment.has_started:
+                continue
+            was_booked = appointment.status == Status.BOOKED
+            new_status = (
+                Status.DECLINED if appointment.status == Status.REQUESTED else Status.CANCELLED
+            )
+            _close(appointment, new_status, Reason.PROPERTY_UNAVAILABLE, note, actor)
+            if was_booked:
+                payments.request_refund(appointment=appointment, actor=actor, reason=note)
+            record(
+                actor=actor,
+                action="appointment.cancelled",
+                target=appointment,
+                evidence={"by": "listing_change", "note": note, "refund": was_booked},
+            )
+            _notify_cancelled(appointment, refund=was_booked, notify_broker=was_booked)
+            closed += 1
+    return closed

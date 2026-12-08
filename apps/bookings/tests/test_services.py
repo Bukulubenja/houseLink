@@ -131,7 +131,9 @@ def test_cannot_confirm_after_listing_comes_down(requested, coordinator, broker,
     from apps.listings.services import change_availability
 
     change_availability(actor=acquirer, prop=requested.property, action="rented", reason="Let")
-    with pytest.raises(services.BookingError, match="no longer published"):
+    requested.refresh_from_db()
+    assert requested.status == Appointment.Status.DECLINED  # closed with the listing
+    with pytest.raises(services.BookingError):
         services.confirm(
             actor=coordinator, appointment=requested, scheduled_start=in_hours(26), broker=broker
         )

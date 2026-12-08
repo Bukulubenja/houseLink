@@ -66,7 +66,7 @@ def test_cannot_submit_twice_while_pending(submit, landlord_user):
 def test_same_nin_on_another_account_is_refused_and_audited(submit, landlord_user):
     submit(landlord_user)
     other = User.objects.create_user("+256701555444")
-    with pytest.raises(services.IdentityError, match="another Crib Link account"):
+    with pytest.raises(services.IdentityError, match="accept this submission"):
         submit(other)
     assert "identity.duplicate_nin" in _actions()
     assert not IdentitySubmission.objects.filter(profile__user=other).exists()

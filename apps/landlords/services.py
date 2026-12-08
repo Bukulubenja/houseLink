@@ -82,9 +82,8 @@ def submit_identity(
             target=profile,
             evidence={"existing_profile": str(clash.pk)},
         )
-        raise IdentityError(
-            "This national ID is already linked to another Crib Link account. "
-            "Please contact support."
+        raise IdentityError(  # generic: don't confirm who holds a given ID number
+            "We couldn't accept this submission. Please contact support."
         )
 
     images = {"id_front": id_front, "id_back": id_back, "selfie": selfie}

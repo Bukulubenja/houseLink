@@ -23,6 +23,10 @@
       {% elif prompts_payer and latest_payment.status == "failed" %}
         <p class="notice">Your last payment attempt didn't go through. You can try again.</p>
       {% endif %}
+      {% if not refund_after_paying %}
+        <p class="notice">The viewing is less than {{ cutoff_hours }} hours away, so if you pay
+          now and then cancel, the fee isn't refunded.</p>
+      {% endif %}
       {% if has_checkout %}
         <form method="post" action="{% url 'bookings:pay' appointment.pk %}">{% csrf_token %}
           {% if prompts_payer %}
@@ -44,7 +48,7 @@
       <p class="muted">{{ appointment.get_closed_reason_display }}</p>
     {% endif %}
 
-    {% if appointment.is_open %}
+    {% if appointment.customer_can_cancel %}
       <form method="post" action="{% url 'bookings:cancel' appointment.pk %}">
         {% csrf_token %}
         <p class="small muted">

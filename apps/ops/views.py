@@ -33,7 +33,7 @@ from apps.listings.forms import (
 )
 from apps.listings.models import Property, Verification
 from apps.payments import services as payments
-from apps.payments.models import Payment, Refund
+from apps.payments.models import Payment, Refund, WebhookEvent
 
 from . import metrics
 from .forms import (
@@ -459,6 +459,9 @@ def finance(request: HttpRequest) -> HttpResponse:
             "unreconciled": Payment.objects.filter(
                 status=Payment.Status.SUCCEEDED, reconciled_at__isnull=True
             ).select_related("appointment", "recorded_by"),
+            "unmatched": WebhookEvent.objects.filter(
+                outcome="unknown_reference", succeeded=True
+            ).order_by("-received_at")[:50],
             "payment_form": ManualPaymentForm(),
             "payout_form": PayoutForm(),
             "reconcile_form": ReconcileForm(),

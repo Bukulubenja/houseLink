@@ -14,6 +14,7 @@ import secrets
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from apps.core.models import PublicModel
 
@@ -99,6 +100,14 @@ class Appointment(PublicModel):
     @builtins.property
     def is_open(self) -> bool:
         return self.status in OPEN_STATUSES
+
+    @builtins.property
+    def has_started(self) -> bool:
+        return self.scheduled_start is not None and self.scheduled_start <= timezone.now()
+
+    @builtins.property
+    def customer_can_cancel(self) -> bool:
+        return self.is_open and not self.has_started
 
     @builtins.property
     def is_upcoming(self) -> bool:

@@ -42,6 +42,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "apps.core.middleware.RequestGuardMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -201,6 +202,7 @@ APPOINTMENT_MAX_LEAD_DAYS = 21
 PAYMENT_WINDOW_HOURS = 12  # a confirmed slot is released if unpaid by then
 PAYMENT_CLOSE_BEFORE_START_HOURS = 2  # ...or this long before the start, whichever is sooner
 CANCELLATION_REFUND_CUTOFF_HOURS = 3  # customer cancels later than this: no refund
+PAYMENT_IN_FLIGHT_GRACE_MINUTES = 15  # a fresh phone prompt holds the slot this long
 REMINDER_BEFORE_START_HOURS = 2
 MAX_OPEN_REQUESTS_PER_CUSTOMER = 3
 VIEWING_REQUESTS_PER_DAY = 10  # per customer, rate-limited
@@ -240,6 +242,8 @@ ALLOWED_PHONE_REGIONS = ["UG"]  # blocks SMS toll fraud to foreign numbers
 OTP_LENGTH = 6
 OTP_TTL_SECONDS = 5 * 60
 OTP_MAX_ATTEMPTS = 5
+OTP_CHECKS_PER_PHONE_PER_DAY = 15  # all code checks, across codes: caps slow guessing
+OTP_CHECKS_PER_IP_PER_HOUR = 60
 OTP_RESEND_COOLDOWN_SECONDS = 60
 OTP_MAX_PER_PHONE_PER_HOUR = 5
 # Generous because Ugandan mobile carriers put many subscribers behind one IP (CGNAT);
@@ -248,6 +252,12 @@ OTP_MAX_PER_IP_PER_HOUR = 60
 
 # --- Uploads & identity verification ---------------------------------------
 DATA_UPLOAD_MAX_NUMBER_FILES = 10
+MAX_REQUEST_BODY_BYTES = 30 * 1024 * 1024  # refused before any parsing (RequestGuardMiddleware)
+ADMIN_LOGIN_PER_IP_PER_HOUR = 20
+ADMIN_LOGIN_PER_USER_PER_HOUR = 10
+STAFF_SESSION_SECONDS = 8 * 60 * 60  # staff sign in again after a working day
+YO_PROMPTS_PER_APPOINTMENT_PER_DAY = 5
+YO_PROMPTS_PER_NUMBER_PER_DAY = 5
 IMAGE_MAX_PIXELS = 40_000_000  # ~40 MP; larger is a decompression-bomb risk
 IMAGE_MAX_SIDE = 2000  # stored photos are resized to fit 2000x2000
 IDENTITY_UPLOAD_MAX_BYTES = 8 * 1024 * 1024
