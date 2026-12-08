@@ -460,3 +460,8 @@ ul[id^="id_"] label { font-weight: 400; margin: 0; display: inline-flex; gap: 6p
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Staff two-step sign-in */
+.qr { text-align: center; margin: 1rem 0; }
+.qr img { background: #fff; padding: 8px; border-radius: 8px; }
+.secret { font-size: 1rem; letter-spacing: .05em; word-break: break-all; }

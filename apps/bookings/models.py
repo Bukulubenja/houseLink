@@ -83,6 +83,9 @@ class Appointment(PublicModel):
 
     checked_in_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+    # Set when staff move a paid viewing: the customer may then cancel for a full refund
+    # at any time before it starts, because the new time wasn't their choice.
+    staff_moved_at = models.DateTimeField(null=True, blank=True)
     reminder_sent_at = models.DateTimeField(null=True, blank=True)
     needs_new_broker = models.BooleanField(
         default=False,

@@ -216,3 +216,83 @@ def test_payment_page_has_no_warning_well_ahead(client, awaiting_payment, custom
     client.force_login(customer)
     page = client.get(reverse("bookings:detail", args=[awaiting_payment.pk]))
     assert b"the fee isn" not in page.content
+
+
+# --- Staff moving a paid viewing keeps the customer's refund right ------------------------
+
+
+def test_staff_moving_a_paid_viewing_keeps_refund_right(booked, coordinator, broker, customer):
+    services.reschedule(
+        actor=coordinator, appointment=booked, scheduled_start=in_hours(30), broker=broker
+    )
+    booked.refresh_from_db()
+    assert booked.staff_moved_at is not None
+    _move(booked, hours=1)  # now well inside the usual no-refund window
+    assert services.refund_due_on_customer_cancel(booked)
+    services.cancel_by_customer(customer=customer, appointment=booked)
+    assert Refund.objects.get().payment.appointment_id == booked.pk
+
+
+def test_moved_customer_is_told_about_the_refund(
+    booked, coordinator, broker, sms_outbox, django_capture_on_commit_callbacks
+):
+    with django_capture_on_commit_callbacks(execute=True):
+        services.reschedule(
+            actor=coordinator, appointment=booked, scheduled_start=in_hours(30), broker=broker
+        )
+    assert any("full refund" in m.body for m in sms_outbox if m.to == booked.customer.phone)
+
+
+def test_moving_an_unpaid_slot_changes_no_refund_rule(awaiting_payment, coordinator, broker):
+    services.reschedule(
+        actor=coordinator, appointment=awaiting_payment, scheduled_start=in_hours(30), broker=broker
+    )
+    awaiting_payment.refresh_from_db()
+    assert awaiting_payment.staff_moved_at is None
+
+
+def test_swapping_only_the_broker_keeps_the_usual_rule(booked, coordinator, make_broker):
+    services.reschedule(
+        actor=coordinator,
+        appointment=booked,
+        scheduled_start=booked.scheduled_start,
+        broker=make_broker("Other Broker"),
+    )
+    booked.refresh_from_db()
+    assert booked.staff_moved_at is None
+
+
+# --- A landlord banned for fraud loses their live listings ------------------------------------
+
+
+def test_banned_landlord_listings_come_down_and_bookings_are_refunded(
+    booked, property_contact, make_staff
+):
+    from apps.accounts.models import User
+    from apps.landlords import services as landlords
+    from apps.landlords.models import LandlordProfile
+
+    landlord = User.objects.create_user("+256701555555")
+    profile = LandlordProfile.objects.create(user=landlord, nin_hash="f" * 64, nin_last4="1234")
+    property_contact.landlord_profile = profile
+    property_contact.save(update_fields=["landlord_profile"])
+
+    landlords._ban(landlord, profile, make_staff())
+
+    booked.refresh_from_db()
+    booked.property.refresh_from_db()
+    assert booked.property.status == Property.Status.PAUSED
+    assert booked.status == Status.CANCELLED
+    assert Refund.objects.get().payment.appointment_id == booked.pk
+
+
+def test_other_landlords_are_untouched(booked, make_staff):
+    from apps.accounts.models import User
+    from apps.landlords import services as landlords
+    from apps.landlords.models import LandlordProfile
+
+    stranger = User.objects.create_user("+256701555556")
+    profile = LandlordProfile.objects.create(user=stranger, nin_hash="e" * 64, nin_last4="9999")
+    landlords._ban(stranger, profile, make_staff())
+    booked.refresh_from_db()
+    assert booked.status == Status.BOOKED
