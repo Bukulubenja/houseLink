@@ -112,3 +112,22 @@ def test_key_search_phrases_appear_on_the_home_page(client):
 def test_listing_list_title_targets_rentals(client):
     page = client.get(reverse("listings:list")).content.decode()
     assert "<title>Houses & rentals for rent in Ntinda, Kampala · House Link</title>" in page
+
+
+def test_home_search_offers_area_type_and_budget(client):
+    page = client.get("/").content.decode()
+    assert 'name="area"' in page and 'name="kind"' in page and 'name="max_rent"' in page
+    assert "Get started" not in page  # one primary action in the hero
+
+
+def test_home_explains_what_the_fee_covers(client):
+    page = client.get("/").content.decode()
+    assert "viewing fee covers" in page
+    assert reverse("core:refunds") in page
+
+
+def test_budget_search_filters_by_max_rent(client, published_property):
+    over = client.get(f"/homes/?max_rent={published_property.rent_ugx - 1}").content.decode()
+    under = client.get(f"/homes/?max_rent={published_property.rent_ugx}").content.decode()
+    assert published_property.title not in over
+    assert published_property.title in under

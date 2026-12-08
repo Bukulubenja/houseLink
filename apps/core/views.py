@@ -14,6 +14,9 @@ logger = logging.getLogger(__name__)
 
 
 FEATURED_HOMES = 4
+# Monthly-rent ceilings for the home-page search: a single room and a family house sit in very
+# different bands, so renters pick a budget before anything else.
+BUDGETS = (300_000, 500_000, 1_000_000, 2_000_000, 4_000_000)
 
 
 @require_GET
@@ -27,6 +30,8 @@ def home(request: HttpRequest) -> HttpResponse:
             "service_areas": settings.SERVICE_AREAS,
             "viewing_fee": settings.VIEWING_FEE_UGX,
             "saved_ids": saved.saved_ids(request.user),
+            "budgets": BUDGETS,
+            "refund_cutoff_hours": settings.CANCELLATION_REFUND_CUTOFF_HOURS,
         },
     )
 

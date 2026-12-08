@@ -76,15 +76,13 @@ def test_samples_hidden_when_switched_off(client):
 
 
 @override_settings(SHOW_SAMPLE_LISTINGS=True)
-def test_samples_shown_and_labelled_when_switched_on(client, published_property):
+def test_samples_shown_and_labelled_when_no_real_home_is_live(client):
     call_command("seed_demo")
     sample = a_sample()
     listing = client.get(reverse("listings:list")).content
     assert sample.title.encode() in listing
     assert b"Sample listing" in listing
     assert b"can&#x27;t be booked" in listing or b"can't be booked" in listing
-    # real homes come first
-    assert listing.index(published_property.title.encode()) < listing.index(sample.title.encode())
 
     detail = client.get(reverse("listings:detail", args=[sample.pk])).content
     assert b"This is a sample listing" in detail
@@ -112,3 +110,15 @@ def test_live_rerun_never_deletes_bookings(make_customer, published_property):
     )
     call_command("seed_demo")
     assert Appointment.objects.filter(pk=appointment.pk).exists()
+
+
+@override_settings(SHOW_SAMPLE_LISTINGS=True)
+def test_samples_disappear_once_a_real_home_is_live(published_property):
+    """Samples are a fallback: the first real, inspected home replaces them everywhere."""
+    from apps.listings.models import Property, samples_active
+
+    call_command("seed_demo")
+    assert samples_active() is False
+    shown = Property.objects.shown()
+    assert shown.filter(is_sample=True).count() == 0
+    assert published_property in shown

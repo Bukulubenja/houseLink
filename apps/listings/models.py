@@ -91,6 +91,12 @@ def approximate(lat: Decimal, lng: Decimal) -> tuple[Decimal, Decimal]:
     )
 
 
+def samples_active() -> bool:
+    """Sample listings are a fallback: shown only while switched on AND no real home is live,
+    so the first inspected home replaces them everywhere without anyone flipping a switch."""
+    return settings.SHOW_SAMPLE_LISTINGS and not Property.objects.bookable().exists()
+
+
 class PropertyQuerySet(models.QuerySet):
     def _live(self) -> "PropertyQuerySet":
         return self.filter(status=Property.Status.PUBLISHED, recheck_due_at__gt=timezone.now())
@@ -100,9 +106,9 @@ class PropertyQuerySet(models.QuerySet):
         return self._live().filter(is_sample=False)
 
     def shown(self) -> "PropertyQuerySet":
-        """What public pages list: bookable homes, plus sample listings when switched on."""
+        """What public pages list: bookable homes, or sample listings while there are none."""
         live = self._live()
-        return live if settings.SHOW_SAMPLE_LISTINGS else live.filter(is_sample=False)
+        return live if samples_active() else live.filter(is_sample=False)
 
 
 class Property(PublicModel):
@@ -214,7 +220,7 @@ class Property(PublicModel):
     def is_shown(self) -> bool:
         if self.is_sample:
             return (
-                settings.SHOW_SAMPLE_LISTINGS
+                samples_active()
                 and self.status == self.Status.PUBLISHED
                 and self.recheck_due_at is not None
                 and self.recheck_due_at > timezone.now()

@@ -2,6 +2,7 @@ from django.conf import settings
 from django.http import HttpRequest
 
 from apps.core.roles import roles_of
+from apps.listings.models import samples_active
 
 
 def seo(request: HttpRequest) -> dict[str, str]:
@@ -17,7 +18,7 @@ def seo(request: HttpRequest) -> dict[str, str]:
 
 
 def navigation(request: HttpRequest) -> dict[str, bool]:
-    samples = {"show_samples": settings.SHOW_SAMPLE_LISTINGS}
+    samples = {"show_samples": samples_active()}
     user = getattr(request, "user", None)
     if user is None or not user.is_authenticated:
         return {"nav_is_broker": False, "nav_is_ops": False, **samples}

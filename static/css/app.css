@@ -108,12 +108,14 @@ section { margin: 36px 0; }
 .searchbar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   background: var(--surface); border-radius: 999px; padding: 6px 6px 6px 16px; color: var(--muted);
-  max-width: 560px;
+  max-width: 760px;
 }
-.searchbar select { flex: 1; min-width: 0; border: 0; padding: 10px 4px; font: inherit; background: transparent; color: var(--ink); }
+.searchbar select { flex: 1 1 120px; min-width: 0; border: 0; padding: 10px 4px; font: inherit; background: transparent; color: var(--ink); }
 .searchbar .button { width: auto; margin: 0; }
-@media (max-width: 420px) {
+@media (max-width: 640px) {
   .searchbar { border-radius: var(--radius); padding: 8px; }
+  .searchbar select { flex-basis: 100%; border-bottom: 1px solid var(--line); }
+  .searchbar > .icon { display: none; }
   .searchbar .button { width: 100%; }
 }
 
@@ -333,10 +335,6 @@ ul[id^="id_"] label { font-weight: 400; margin: 0; display: inline-flex; gap: 6p
 }
 .pillars .icon { width: 22px; height: 22px; color: var(--gold); margin-bottom: 4px; }
 .pillars strong { color: #fff; font-size: .875rem; }
-.landing__start {
-  display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; padding: 12px 22px;
-  border-radius: 999px; background: var(--gold); color: var(--ink); font-weight: 700; text-decoration: none;
-}
 
 .promo {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -345,7 +343,6 @@ ul[id^="id_"] label { font-weight: 400; margin: 0; display: inline-flex; gap: 6p
 }
 .promo strong { color: #fff; font-size: 1.0625rem; }
 .promo__go { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; background: #fff; color: var(--green-800); }
-.section-links { display: inline-flex; gap: 16px; }
 
 /* --- Maps ------------------------------------------------------------------ */
 .map { border-radius: var(--radius); overflow: hidden; background: var(--green-50); border: 1px solid var(--line); z-index: 0; }
@@ -478,3 +475,10 @@ ul[id^="id_"] label { font-weight: 400; margin: 0; display: inline-flex; gap: 6p
 .seo-intro p { color: var(--muted, #4b5563); max-width: 70ch; }
 .seo-links { display: flex; flex-wrap: wrap; gap: .25rem .5rem; font-size: .92rem; }
 .seo-links a { white-space: nowrap; }
+
+/* Viewing-fee explainer and landlord pitch on the home page */
+.fee-box { margin: 18px 0 12px; padding: 16px 18px; border-radius: var(--radius); background: var(--green-50); }
+.fee-box h3 { margin: 0 0 8px; font-size: 1rem; }
+.fee-box ul, .owner-points { margin: 0 0 10px; padding-left: 20px; }
+.fee-box li, .owner-points li { margin-bottom: 6px; }
+.fee-box p { margin: 0; }
