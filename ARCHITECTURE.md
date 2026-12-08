@@ -186,7 +186,7 @@ finalise"):**
 
 | Setting | Default | Plan question |
 |---|---|---|
-| `VIEWING_FEE_UGX` | 44,000 (≈ US$12), **per appointment, one property** | Fee unit |
+| `VIEWING_FEE_UGX` | 57,000 (≈ US$15), **per appointment, one property** | Fee unit |
 | Payment order | after confirmation | Payment timing |
 | `PAYMENT_WINDOW_HOURS` / `PAYMENT_CLOSE_BEFORE_START_HOURS` | 12 / 2 | Payment timing |
 | `CANCELLATION_REFUND_CUTOFF_HOURS` | 3: a customer who cancels earlier gets a full refund, later gets none; staff-side cancellations (property gone, broker no-show) are always refunded | Cancellation policy |

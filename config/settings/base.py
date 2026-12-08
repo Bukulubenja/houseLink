@@ -199,7 +199,7 @@ CELERY_BEAT_SCHEDULE = {
 SHOW_SAMPLE_LISTINGS = env.bool("SHOW_SAMPLE_LISTINGS", default=False)
 SERVICE_AREAS = env.list("SERVICE_AREAS", default=["Ntinda", "Kiwatule", "Kigoowa", "Naguru"])
 # Charged per appointment; one property per appointment at launch. About US$12.
-VIEWING_FEE_UGX = env.int("VIEWING_FEE_UGX", default=44_000)
+VIEWING_FEE_UGX = env.int("VIEWING_FEE_UGX", default=57_000)
 LISTING_RECHECK_DAYS = 14  # a published listing expires unless re-verified within this time
 LISTING_PHOTO_MAX_BYTES = 8 * 1024 * 1024
 LISTING_MAX_PHOTOS = 12
