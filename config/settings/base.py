@@ -28,6 +28,8 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
     "apps.core",
     "apps.accounts",
     "apps.audit",
@@ -49,6 +51,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",
+    "apps.core.middleware.StaffTwoStepMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
@@ -255,7 +259,11 @@ DATA_UPLOAD_MAX_NUMBER_FILES = 10
 MAX_REQUEST_BODY_BYTES = 30 * 1024 * 1024  # refused before any parsing (RequestGuardMiddleware)
 ADMIN_LOGIN_PER_IP_PER_HOUR = 20
 ADMIN_LOGIN_PER_USER_PER_HOUR = 10
-STAFF_SESSION_SECONDS = 8 * 60 * 60  # staff sign in again after a working day
+STAFF_SESSION_SECONDS = 8 * 60 * 60
+# Staff must confirm a code from an authenticator app after their password.
+STAFF_TWO_STEP_REQUIRED = env.bool("STAFF_TWO_STEP_REQUIRED", default=True)
+STAFF_TWO_STEP_TRIES_PER_15_MIN = 10
+OTP_TOTP_ISSUER = "House Link"  # staff sign in again after a working day
 YO_PROMPTS_PER_APPOINTMENT_PER_DAY = 5
 YO_PROMPTS_PER_NUMBER_PER_DAY = 5
 IMAGE_MAX_PIXELS = 40_000_000  # ~40 MP; larger is a decompression-bomb risk

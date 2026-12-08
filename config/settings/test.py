@@ -29,3 +29,5 @@ PAYMENT_WEBHOOK_SECRET = "test-webhook-secret"  # noqa: S105
 PAYMENT_MERCHANT_NUMBER = "0772000000"
 SUPPORT_PHONE = "+256772000000"
 LOGGING = {"version": 1, "disable_existing_loggers": False}
+
+STAFF_TWO_STEP_REQUIRED = False  # dedicated tests switch it on

@@ -126,6 +126,8 @@ def request_viewing(
 def refund_due_on_customer_cancel(appointment: Appointment) -> bool:
     if appointment.status != Status.BOOKED or appointment.scheduled_start is None:
         return False
+    if appointment.staff_moved_at is not None:
+        return True  # staff changed the time after payment: always refundable
     cutoff = timedelta(hours=settings.CANCELLATION_REFUND_CUTOFF_HOURS)
     return appointment.scheduled_start - timezone.now() >= cutoff
 
@@ -341,6 +343,12 @@ def reschedule(
         appointment.needs_new_broker = False
         if appointment.status == Status.AWAITING_PAYMENT:
             appointment.payment_due_at = _payment_due(scheduled_start)
+        moved_paid_booking = (
+            appointment.status == Status.BOOKED
+            and previous["scheduled_start"] != scheduled_start.isoformat()
+        )
+        if moved_paid_booking:
+            appointment.staff_moved_at = timezone.now()
         appointment.save()
         record(
             actor=actor,
@@ -352,9 +360,14 @@ def reschedule(
                 "to_broker": str(broker.pk),
             },
         )
+        refund_note = (
+            " If the new time doesn't suit you, cancel for a full refund."
+            if moved_paid_booking
+            else ""
+        )
         _sms(
             appointment.customer.phone,
-            f"Crib Link: {appointment.reference} is now on {_fmt(scheduled_start)}.",
+            f"Crib Link: {appointment.reference} is now on {_fmt(scheduled_start)}.{refund_note}",
         )
         if appointment.status == Status.BOOKED:
             if old_broker and old_broker.pk != broker.pk:

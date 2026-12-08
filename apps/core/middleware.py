@@ -3,7 +3,9 @@
 from collections.abc import Callable
 
 from django.conf import settings
+from django.contrib.auth.views import redirect_to_login
 from django.http import HttpRequest, HttpResponse
+from django.urls import reverse
 
 from . import ratelimit
 from .net import get_client_ip
@@ -59,3 +61,33 @@ class RequestGuardMiddleware:
             f"admin-login-user:{username}", settings.ADMIN_LOGIN_PER_USER_PER_HOUR, ONE_HOUR
         )
         return by_ip and by_user
+
+
+class StaffTwoStepMiddleware:
+    """After OTPMiddleware: a staff user who signed in with a password but hasn't confirmed
+    an authenticator code this session reaches nothing except the two-step page, sign-out
+    and static files. Covers the admin, ops, finance and ID-document pages in one place."""
+
+    ALWAYS_ALLOWED = ("/static/", "/healthz/")
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        if self._must_confirm(request):
+            return redirect_to_login(request.get_full_path(), reverse("accounts:two_step"), "next")
+        return self.get_response(request)
+
+    def _must_confirm(self, request: HttpRequest) -> bool:
+        user = getattr(request, "user", None)
+        if not (settings.STAFF_TWO_STEP_REQUIRED and user and user.is_authenticated):
+            return False
+        if not user.is_staff or user.is_verified():
+            return False
+        allowed = (
+            reverse("accounts:two_step"),
+            reverse("accounts:logout"),
+            reverse("admin:logout"),
+            *self.ALWAYS_ALLOWED,
+        )
+        return not request.path.startswith(allowed)

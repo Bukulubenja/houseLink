@@ -209,6 +209,9 @@ def _ban(landlord: User, profile: LandlordProfile, reviewer: User) -> None:
     landlord.is_active = False
     landlord.save(update_fields=["is_active"])
     record(actor=reviewer, action="user.banned", target=landlord, evidence={"reason": reason})
+    from apps.listings.services import take_down_landlord_listings
+
+    take_down_landlord_listings(landlord_profile_id=profile.pk, actor=reviewer, reason=reason)
 
 
 def open_document(*, viewer: User, submission: IdentitySubmission, kind: str) -> FieldFile:

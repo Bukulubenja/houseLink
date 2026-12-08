@@ -15,6 +15,7 @@ from apps.core.phone import mask_phone
 from apps.listings.models import SavedProperty
 
 from . import services
+from . import two_step as two_step_auth
 from .forms import CodeForm, PhoneForm, ProfileForm
 from .models import User
 
@@ -109,3 +110,31 @@ def profile(request: HttpRequest) -> HttpResponse:
             },
         },
     )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def two_step(request: HttpRequest) -> HttpResponse:
+    """Staff: confirm a code from the authenticator app (set it up the first time)."""
+    if not request.user.is_staff:
+        return redirect(settings.LOGIN_REDIRECT_URL)
+    next_url = _safe_next(request, request.POST.get("next") or request.GET.get("next")) or "/"
+    if request.user.is_verified():
+        return redirect(next_url)
+    form = CodeForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            two_step_auth.verify(request, request.user, form.cleaned_data["code"])
+        except two_step_auth.TwoStepError as exc:
+            form.add_error("code", str(exc))
+        else:
+            return redirect(next_url)
+    device = two_step_auth.confirmed_device(request.user)
+    context = {"form": form, "next": next_url, "setting_up": device is None}
+    if device is None:
+        pending = two_step_auth.pending_device(request.user)
+        context["qr"] = two_step_auth.qr_data_uri(pending)
+        context["secret"] = two_step_auth.secret_for_display(pending)
+    response = render(request, "accounts/two_step.html", context)
+    response["Cache-Control"] = "no-store"  # the setup secret must not be cached
+    return response

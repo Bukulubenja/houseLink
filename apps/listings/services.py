@@ -332,3 +332,31 @@ def expire_overdue_listings() -> int:
     if expired:
         logger.info("Expired %s listings past their recheck date", expired)
     return expired
+
+
+def take_down_landlord_listings(
+    *, landlord_profile_id: object, actor: User | None, reason: str
+) -> int:
+    """A banned landlord's homes come off the site at once, and their viewings close
+    (paid ones refunded). Called by landlords when fraud is confirmed."""
+    live = {Status.PUBLISHED, Status.AWAITING_APPROVAL, Status.DRAFT}
+    taken_down = 0
+    for prop in Property.objects.filter(
+        contact__landlord_profile_id=landlord_profile_id, status__in=live
+    ):
+        with transaction.atomic():
+            locked = Property.objects.select_for_update().get(pk=prop.pk)
+            if locked.status not in live:
+                continue
+            previous = locked.status
+            locked.status = Status.PAUSED
+            locked.save(update_fields=["status", "updated_at"])
+            record(
+                actor=actor,
+                action="property.paused",
+                target=locked,
+                evidence={"previous_status": previous, "reason": reason},
+            )
+            _close_viewings(locked, actor=actor, include_booked=True, note=reason)
+        taken_down += 1
+    return taken_down
